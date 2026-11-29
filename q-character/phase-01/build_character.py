@@ -88,18 +88,18 @@ def cel_material(material, base, *, flat=False):
 
 ink = mat('Line art • warm black', (.014,.008,.016))
 glint = mat('Eye • painted catchlight', (.89,.91,.96))
-cool_hair = mat('Hair • deep teal reflect', (.028,.113,.115))
-hair_glint = mat('Hair • teal highlight', (.048,.205,.188))
+cool_hair = mat('Hair • cool silver midtone', (.37,.43,.51))
+hair_glint = mat('Hair • platinum highlight', (.84,.89,.95))
 for material, color in [
-    (skin,(.44,.181,.089)), (lips,(.31,.091,.071)),
+    (skin,(.345,.132,.062)), (lips,(.263,.078,.059)),
     (tan,(.77,.465,.255)), (rib,(.53,.282,.134)),
     (black,(.071,.062,.102)), (pocket_mat,(.108,.091,.140)),
     (sole,(.028,.025,.044)), (cream,(.84,.638,.383)),
     (shoe,(.087,.066,.083)), (white,(.96,.90,.79)),
-    (iris,(.50,.235,.075)), (pupil,(.016,.010,.015)),
+    (iris,(.65,.69,.75)), (pupil,(.016,.010,.015)),
     (hairs[0],(.024,.028,.043)), (hairs[1],(.014,.016,.030)),
     (hairs[2],(.087,.065,.081)), (hairs[3],(.168,.179,.218)),
-    (hairs[4],(.37,.368,.394)), (cool_hair,(.028,.113,.115)), (hair_glint,(.048,.205,.188)),
+    (hairs[4],(.37,.368,.394)), (cool_hair,(.37,.43,.51)), (hair_glint,(.84,.89,.95)),
 ]:
     cel_material(material, color)
 cel_material(ink, (.014,.008,.016), flat=True)
@@ -505,10 +505,11 @@ def crown_surface(p):
 
 
 crown_ink = hairs[0].copy()
-crown_ink.name = 'Hair • Ink with teal cel highlights'
+crown_ink.name = 'Hair • Swept silver'
+cel_material(crown_ink, (.60,.65,.73))
 crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
-crown_ramp.elements.new(.815).color = (.029,.081,.092,1)
-crown_ramp.elements.new(.925).color = (.041,.156,.148,1)
+crown_ramp.elements.new(.815).color = (.75,.80,.86,1)
+crown_ramp.elements.new(.925).color = (.91,.94,.98,1)
 scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
@@ -517,40 +518,27 @@ shell(scalp,.050)
 def in_beard(p):
     x,d,z=p
     x=abs(x)
-    cheek = 6.67+.47*clamp((x-.39)/.35)+.02*math.sin(57*x)
-    jaw = 6.29 + .20*clamp((x-.49)/.47)
-    return ((d>.70 and jaw<z<cheek and (d>.97 or x>.58)) or
-            (d>1.39 and 6.755+.019*bell(x,.12,.14)<z<6.879 and x<.42))
+    # Preserve the open cheek and the space immediately below the lower lip.
+    cheek = 6.56 + .19*clamp((x-.32)/.31) + .37*clamp((x-.62)/.21)
+    jaw = 6.35 + .19*clamp((x-.48)/.42)
+    jawline = d>.79 and jaw<z<cheek and (d>.99 or x>.62)
+    mouth_corner = .31<x<.414 and d>1.35 and 6.55<z<6.84
+    moustache = d>1.39 and 6.787+.014*bell(x,.10,.14)<z<6.872 and x<.40
+    return jawline or mouth_corner or moustache
 
 
 beard_candidates = [f for f in body_faces
-                    if min(shaped[i].z for i in f)>6.24 and in_beard(center(shaped,f))]
+                    if min(shaped[i].z for i in f)>6.31 and in_beard(center(shaped,f))]
 beard_faces = [face for patch in connected_patches(beard_candidates) if len(patch)>6 for face in patch]
 beard_points, beard_polygons = extract(shaped,beard_faces)
 beard_center = Vector((0,.52,6.81))
-beard_mat = hairs[0].copy()
-beard_mat.name = 'Hair • Cel beard with silver chin'
-beard = mesh('Hair • Shaped beard and moustache',
-             [p+(p-beard_center).normalized()*(.029+.009*math.cos(38*p.x))
-              for p in beard_points],beard_polygons,[beard_mat])
-silver = beard.data.color_attributes.new(name='Silver chin', type='FLOAT_COLOR', domain='POINT')
-for vertex in beard.data.vertices:
-    x,y,z = vertex.co
-    fleck = .87+.10*math.sin(x*79+z*43)
-    amount = clamp((bell(x,0,.31)*bell(z,6.42,.133)-.24)*1.55) * clamp((-y-.99)*6)
-    silver.data[vertex.index].color = (amount*fleck,)*3 + (1,)
-tree = beard_mat.node_tree
-attribute = tree.nodes.new('ShaderNodeVertexColor')
-attribute.layer_name = silver.name
-mix = tree.nodes.new('ShaderNodeMixRGB')
-mix.inputs[2].default_value = (.15,.154,.185,1)
-emission = next(n for n in tree.nodes if n.type=='EMISSION')
-shade = emission.inputs['Color'].links[0].from_socket
-tree.links.new(shade,mix.inputs[1])
-tree.links.new(attribute.outputs['Color'],mix.inputs[0])
-tree.links.new(mix.outputs[0],emission.inputs['Color'])
+beard_mat = mat('Hair • Close-trimmed silver beard',(.45,.46,.51))
+cel_material(beard_mat,(.45,.46,.51))
+beard = mesh('Hair • Trimmed beard and moustache',
+             [p+(p-beard_center).normalized()*.017 for p in beard_points],
+             beard_polygons,[beard_mat])
 sub(beard,2)
-shell(beard,.027)
+shell(beard,.019)
 
 # Pick spaced anchors on the fitted scalp so adjoining curls overlap in silhouette.
 anchors = []
@@ -590,17 +578,6 @@ for i,point in enumerate(selected):
         if 8<=j<28 and j%8 in (2,3):
             polygon.material_index = 2 if i%5==0 and j%8==2 else 1
     sub(curl)
-
-beard_accents=[]
-for f in beard_faces[::18]:
-    p=center(shaped,f)
-    if not (6.30 < p.z < 6.56 and abs(p.x)<.55 and p.y>1.01):
-        continue
-    normal=(p-beard_center).normalized()
-    anchor=p+normal*.052
-    beard_accents.append([anchor+Vector((-.012,0,.022)),anchor,anchor+Vector((.016,0,-.018))])
-if beard_accents:
-    tube('Hair • Silver chin strokes',beard_accents,hairs[4],.009,tapered=True)
 
 # Project eyebrow and crease lines to the sculpt so they stay attached in profile.
 bpy.context.view_layer.update()
@@ -817,7 +794,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept curls, cool specular-color accents and a silver chin. Larger eye openings and inked lids informed the eye pass. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a close-trimmed silver beard and moustache, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',

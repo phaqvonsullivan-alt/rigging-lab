@@ -64,7 +64,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Sculpted crown | 215 | 181 | 181 | 0 | 0 | 66 | 0 | 0 | 0 | 0 |
-| Hair • Shaped beard and moustache | 1072 | 918 | 918 | 0 | 0 | 308 | 0 | 0 | 0 | 0 |
+| Hair • Trimmed beard and moustache | 606 | 464 | 464 | 0 | 0 | 280 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -117,7 +117,6 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Hair • Swept curl 50 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 51 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 52 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Silver chin strokes | 210 | 168 | 140 | 0 | 28 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Lid accent | 15 | 12 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -127,7 +126,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 
 The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept curls, cool specular-color accents and a silver chin. Larger eye openings and inked lids informed the eye pass. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a close-trimmed silver beard and moustache, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 
