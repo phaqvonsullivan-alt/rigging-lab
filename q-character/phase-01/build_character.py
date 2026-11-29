@@ -1,0 +1,639 @@
+"""Rebuild with Blender 4.3.2: blender -b -t 8 --python-exit-code 1 --python build_character.py."""
+from pathlib import Path
+from collections import defaultdict, Counter
+import math
+import random
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+root = Path(__file__).resolve().parent
+rng = random.Random(41)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.unit_settings.system = 'METRIC'
+scene.unit_settings.length_unit = 'CENTIMETERS'
+char = bpy.data.collections.new('Q • Character')
+scene.collection.children.link(char)
+studio = bpy.data.collections.new('Review cameras and lighting')
+scene.collection.children.link(studio)
+
+
+def mat(name, color, rough=.75):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value = m.diffuse_color
+    bsdf.inputs['Roughness'].default_value = rough
+    return m
+
+
+skin = mat('Warm umber skin', (.255,.090,.049), .57)
+lips = mat('Muting at lips', (.24,.066,.049), .54)
+tan = mat('Oatmeal fleece', (.57,.395,.278))
+rib = mat('Ribbed fleece trim', (.47,.31,.208))
+black = mat('Charcoal twill', (.041,.035,.045), .94)
+pocket_mat = mat('Charcoal pocket twill', (.055,.049,.058))
+sole = mat('Graphite rubber', (.022,.019,.021))
+cream = mat('Sand suede and rubber', (.62,.49,.37))
+shoe = mat('Dark sneaker textile', (.058,.049,.042))
+white = mat('Sclera', (.36,.27,.20), .34)
+iris = mat('Iris', (.060,.024,.012), .29)
+pupil = mat('Pupil', (.006,.004,.003), .28)
+hairs = [mat('Hair • '+name, col) for name,col in [
+    ('espresso',(.018,.010,.008)), ('black',(.008,.005,.005)),
+    ('umber',(.034,.024,.020)), ('pepper',(.097,.084,.076)), ('salt',(.32,.30,.285))]]
+
+
+def bump(material, scale, strength, distance):
+    tree = material.node_tree
+    tex = tree.nodes.new('ShaderNodeTexNoise')
+    tex.inputs['Scale'].default_value = scale
+    coords = tree.nodes.new('ShaderNodeTexCoord')
+    node = tree.nodes.new('ShaderNodeBump')
+    node.inputs['Strength'].default_value = strength
+    node.inputs['Distance'].default_value = distance
+    tree.links.new(coords.outputs['Object'],tex.inputs['Vector'])
+    tree.links.new(tex.outputs['Fac'],node.inputs['Height'])
+    tree.links.new(node.outputs['Normal'],tree.nodes.get('Principled BSDF').inputs['Normal'])
+
+
+bump(skin, 202, .11, .0015)
+for m in (tan,rib,black,pocket_mat):
+    bump(m, 440, .26, .002)
+skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Weight'].default_value = .055
+
+base, groups = [], defaultdict(list)
+for line in (root/'makehuman-base.obj').read_text().splitlines():
+    p = line.split()
+    if not p:
+        continue
+    if p[0] == 'v':
+        x,z,d = map(float,p[1:4])
+        base.append(Vector((x,d,z)))
+    elif p[0] == 'g':
+        group = p[1]
+    elif p[0] == 'f':
+        groups[group].append(tuple(int(i.split('/')[0])-1 for i in p[1:]))
+
+
+def clamp(t):
+    return max(0,min(1,t))
+
+
+def bell(x,c,w):
+    return math.exp(-((x-c)/w)**2)
+
+
+def shape(p):
+    x,d,z = p
+    a = abs(x)
+    arm = clamp((a-1.72)/2.55)*clamp((z-.4)/1.1)*clamp((6.2-z)/.7)
+    head = clamp((z-6.10)/.49)
+    cheek = bell(z,6.91,.46)
+    trunk = bell(z,2.5,3.05)*(1-arm)*(1-head)
+    x *= 1 + .083*trunk + head*(.08+.066*cheek)
+    d -= .84*arm
+    d += trunk*(.08+.18*math.tanh((d-.17)*4))
+    d += head*clamp((d-.93)/.45)*(.135*cheek*bell(a,.50,.28) +
+          .10*bell(z,7.01,.19)*bell(a,.14,.24) + .075*bell(z,6.53,.22))
+    return Vector((x,d,z))
+
+
+def mesh(name, pts, faces, mats):
+    data = bpy.data.meshes.new(name)
+    data.from_pydata([(x,-d,z) for x,d,z in pts],[],faces)
+    for m in mats:
+        data.materials.append(m)
+    for p in data.polygons:
+        p.use_smooth = True
+    bm = bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    bm.to_mesh(data)
+    bm.free()
+    data.update()
+    obj = bpy.data.objects.new(name,data)
+    char.objects.link(obj)
+    return obj
+
+
+def center(points, face):
+    return sum((points[i] for i in face),Vector())/len(face)
+
+
+def extract(points, faces):
+    used = sorted({i for f in faces for i in f})
+    mapping = {old:new for new,old in enumerate(used)}
+    return [points[i] for i in used], [tuple(mapping[i] for i in f) for f in faces]
+
+
+def sub(o, level=1):
+    m = o.modifiers.new('Surface subdivision','SUBSURF')
+    m.levels = m.render_levels = level
+
+
+body_faces = groups['body']
+shaped = [shape(p) for p in base]
+pts,faces = extract(shaped,body_faces)
+body = mesh('Q • Complete anatomical mesh',pts,faces,[skin,lips])
+for p in body.data.polygons:
+    x,y,z = p.center
+    if 6.60 < z < 6.79 and abs(x)<.34 and y< -1.48:
+        p.material_index = 1
+sub(body)
+body_vertex_ids=sorted({i for f in body_faces for i in f})
+body_normals={idx: body.data.vertices[j].normal.copy() for j,idx in enumerate(body_vertex_ids)}
+
+
+def shell(obj, thickness):
+    m = obj.modifiers.new('Cloth wall thickness','SOLIDIFY')
+    m.thickness = thickness
+    m.offset = -.5
+
+
+def garment(name, material, select, expand):
+    selected = [f for f in body_faces if select(center(base,f))]
+    source_ids = sorted({i for f in selected for i in f})
+    pts, faces = extract(shaped,selected)
+    obj = mesh(name,pts,faces,[material])
+    normals = [body_normals[i] for i in source_ids]
+    if sum(v.normal.dot(n) for v,n in zip(obj.data.vertices,normals)) < 0:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.reverse_faces(bm,faces=list(bm.faces))
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+    m = obj.modifiers.new('Relax garment surface','SMOOTH')
+    m.factor = .75
+    m.iterations = 14
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    for v in obj.data.vertices:
+        v.co = expand(v.co, normals[v.index], Vector((pts[v.index].x, -pts[v.index].y, pts[v.index].z)))
+    obj.data.update()
+    relax = obj.modifiers.new('Soften fabric folds','SMOOTH')
+    relax.factor = .48
+    relax.iterations = 4
+    sub(obj,2)
+    shell(obj,.041)
+    return obj
+
+
+def fleece(p, normal, source):
+    x,y,z = p
+    a = abs(x)
+    arm = clamp((a-1.57)/1.10)
+    cuff = clamp((4.17-a)/.67)
+    wave = (.065*math.sin(13*z+5*a+5*y)+.04*math.sin(21*z-8*y))*arm*cuff
+    bulk = .279+.16*bell(z,2.65,1.6)+.055*math.sin(10*z+3*x)*bell(z,1.6,1.2)
+    # The sleeve offset follows the underlying arm normals, including the underside.
+    result = p.lerp(source,.62*arm)
+    result += normal * ((1-arm)*.078 + arm*(.125+.29*cuff+wave))
+    result.x += math.tanh(x*1.7)*(1-arm)*bulk
+    result.y += math.tanh((y+.17)*4)*(1-arm)*(bulk+.07)
+    result.z -= (1-arm)*.10*bell(z,1.08,.55)
+    return result
+
+
+def trousers(p, normal, source):
+    x,y,z = p
+    leg = clamp((-z-.1)/1.8)
+    taper = 1-.83*bell(z,-7.39,.37)
+    fold = (.105*math.sin(z*12+x*10+y*7)+.074*math.sin(z*18-y*12))*bell(z,-6.66,1.22)
+    volume = (.36+.10*bell(z,-2.7,2)+fold)*taper
+    result = p.lerp(source,.43)
+    result += normal * (.205 + leg*volume)
+    result.x += (1-leg)*.18*math.tanh(x*2)
+    result.y += .15*math.tanh((y+.16)*4)
+    result.z += fold*.93
+    waistband = clamp((z-.52)/.65)
+    result.x *= 1-.115*waistband
+    result.y *= 1-.13*waistband
+    return result
+
+
+def sleeve_cut(p):
+    x,d,z = p
+    wrist_plane = .53*(abs(x)-4.19)+.71*(d-1.55)-.45*(z-2.56)
+    return .92<z<(5.92+.32*clamp((abs(x)-.54)/.6)) and wrist_plane<0
+
+
+hoodie = garment('Hoodie • Torso and sleeves',tan,sleeve_cut,fleece)
+pants = garment('Cargo trousers • Waist and legs',black,
+                lambda p: -7.52<p.z<1.72 and abs(p.x)<2.98,trousers)
+
+
+def loft(name, rings, material, capped=True):
+    n = len(rings[0])
+    faces = [(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i)
+             for j in range(len(rings)-1) for i in range(n)]
+    if capped:
+        faces += [tuple(reversed(range(n))),tuple(range((len(rings)-1)*n,len(rings)*n))]
+    return mesh(name,[p for ring in rings for p in ring],faces,[material])
+
+
+def oval(x,d,z,rx,ry,n=48):
+    return [(x+rx*math.cos(i*math.tau/n),d+ry*math.sin(i*math.tau/n),z) for i in range(n)]
+
+
+def tube(name, paths, material, r):
+    points,faces = [],[]
+    n = 5
+    for path in paths:
+        path = list(map(Vector,path))
+        start = len(points)
+        for j,p in enumerate(path):
+            direction = (path[min(j+1,len(path)-1)]-path[max(j-1,0)]).normalized()
+            ref = Vector((0,0,1)) if abs(direction.z)<.91 else Vector((0,1,0))
+            u = direction.cross(ref).normalized()
+            v = direction.cross(u)
+            points.extend(p+r*(u*math.cos(i*math.tau/n)+v*math.sin(i*math.tau/n)) for i in range(n))
+            if j:
+                a = start+(j-1)*n
+                faces.extend((a+i,a+(i+1)%n,a+n+(i+1)%n,a+n+i) for i in range(n))
+        faces.extend([tuple(reversed(range(start,start+n))),tuple(range(len(points)-n,len(points)))])
+    return mesh(name,points,faces,[material])
+
+
+def seam(name, points, m, r=.024):
+    return tube(name,[points],m,r)
+
+
+hoodie.data.materials.append(rib)
+for face in hoodie.data.polygons:
+    if face.center.z < 1.22 and abs(face.center.x)<2.5:
+        face.material_index = 1
+
+
+def hood_ring(rx,ry,z,rise,d):
+    return [(x,y,h-rise*math.sin(i*math.tau/72)+.1*math.cos(i*math.tau/36))
+            for i,(x,y,h) in enumerate(oval(0,d,z,rx,ry,72))]
+
+
+hood_rings = [hood_ring(*row) for row in [(1.14,.79,5.34,.35,.05),(1.34,1.01,5.50,.62,-.09),
+    (1.18,.92,5.73,.70,-.12),(.91,.73,5.96,.67,-.02),(.87,.71,5.96,.66,-.02),
+    (.80,.64,5.91,.62,-.02),(.89,.74,5.61,.50,-.06)]]
+hood = loft('Hoodie • Folded hood',hood_rings,tan,False)
+sub(hood,2)
+shell(hood,.053)
+seam('Hoodie • Hood opening stitch',hood_rings[3]+hood_rings[3][:1],rib,.018)
+
+
+
+def patch(name, front, material, direction):
+    rear = [tuple(Vector(p)-Vector(direction)) for p in front]
+    obj = loft(name,[rear,front],material)
+    m = obj.modifiers.new('Rounded seam allowance','BEVEL')
+    m.width = .068
+    m.segments = 3
+    return obj
+
+
+# Project appliques to the fitted front of the fleece.
+bpy.context.view_layer.update()
+deps = bpy.context.evaluated_depsgraph_get()
+hoodie_eval = hoodie.evaluated_get(deps)
+
+
+def fleece_front(x, z, clearance):
+    hit, position, _, _ = hoodie_eval.ray_cast(Vector((x,-5,z)), Vector((0,1,0)))
+    if not hit:
+        return (x,1.23,z)
+    return (x,-position.y+clearance,z)
+
+
+pouch_outline = [(-1.28,1.50),(-1.30,1.77),(-1.18,1.90),(-.95,2.16),
+                 (-.88,2.35),(-.76,2.45),(0,2.45),(.76,2.45),(.88,2.35),
+                 (.95,2.16),(1.18,1.90),(1.30,1.77),(1.28,1.50),
+                 (.97,1.40),(.52,1.38),(0,1.37),(-.52,1.38),(-.97,1.40)]
+pouch_rings=[]
+for ratio,clearance in [(1,.026),(.92,.069),(.68,.135),(.28,.147),(.02,.149)]:
+    ring=[fleece_front(x*ratio,1.88+(z-1.88)*ratio,clearance) for x,z in pouch_outline]
+    pouch_rings.append(ring)
+pouch = loft('Hoodie • Fitted kangaroo pocket',pouch_rings,tan,False)
+sub(pouch,2)
+shell(pouch,.039)
+seam('Hoodie • Pocket edge stitch',pouch_rings[1]+pouch_rings[1][:1],rib,.017)
+
+for s in (-1,1):
+    points=[fleece_front(s*x,z,.051) for x,z in
+            [(.43,5.31),(.45,5.07),(.49,4.78),(.53,4.47),(.52,4.13),(.51,3.78+s*.12)]]
+    seam('Hoodie • Drawcord',points,rib,.035)
+    x,d,z=points[-1]
+    seam('Hoodie • Aglet',[points[-1],(x,d,z-.12)],sole,.037)
+
+bpy.context.view_layer.update()
+pants_eval=pants.evaluated_get(bpy.context.evaluated_depsgraph_get())
+pocket_points={}
+for side in (-1,1):
+    def on_thigh(d,z,clearance):
+        hit, position, _, _ = pants_eval.ray_cast(Vector((side*5,-d,z)),Vector((-side,0,0)))
+        return (position.x + side*clearance if hit else side*2.66,d,z)
+    pocket_points[side]=[
+        [on_thigh(d,z,.115) for d,z in [(-.47,-1.15),(.68,-1.12),(.63,-2.38),
+               (.48,-2.61),(-.35,-2.62),(-.47,-2.44)]],
+        [on_thigh(d,z,.155) for d,z in [(-.47,-1.05),(.70,-1.03),(.70,-1.44),
+               (.20,-1.56),(-.47,-1.46)]],
+    ]
+
+for s in (-1,1):
+    label = 'L' if s==1 else 'R'
+    for n, points, m in zip(('Bellows pocket','Pocket flap'),pocket_points[s],(pocket_mat,black)):
+        patch('Cargo • '+n+' '+label,points,m,(s*.22,0,0))
+
+
+    def shoe_ring(z,width,front,back,heel_fit=0):
+        return [(s*(2.20+width*math.cos(a:=i*math.tau/56)*(1+.13*math.sin(a)+heel_fit*max(0,-math.sin(a)))+.12*math.sin(a)),
+                (front+back)/2+(front-back)/2*math.sin(a)-.35*heel_fit*max(0,-math.sin(a)),z) for i in range(56)]
+
+    for n,m,rows in [
+        ('Outsole',sole,[(-8.35,.63,2.06,-.66),(-8.29,.68,2.18,-.69),
+                     (-8.16,.69,2.18,-.69),(-8.13,.66,2.16,-.67)]),
+        ('Midsole',cream,[(-8.20,.66,2.14,-.67),(-8.14,.70,2.22,-.71),
+                      (-8.01,.69,2.22,-.71),(-7.94,.64,2.14,-.68)]),
+        ('Upper',shoe,[(-8.01,.64,2.15,-.64),(-7.92,.65,2.16,-.65),
+          (-7.78,.62,2.07,-.63),(-7.67,.55,1.91,-.59),(-7.49,.46,1.07,-.56),
+          (-7.29,.43,.72,-.50),(-7.21,.38,.62,-.45)])]:
+        sub(loft('Sneaker • '+n+' '+label,[shoe_ring(*row,heel_fit=.43 if n=='Upper' else .08) for row in rows],m))
+    toe = [p for p in shoe_ring(-7.90,.64,2.16,-.61)[4:25]]
+    seam('Sneaker • Toe trim '+label,toe,cream,.058)
+    laces = []
+    for j in range(6):
+        laces.append([(s*(2.20+x),.62+.145*j+.10*x,-7.32-.077*j+.060*(1-(x/.38)**2))
+                      for x in (-.37,-.22,0,.22,.37)])
+    tube('Sneaker • Laces '+label,laces,cream,.026)
+    for side in (-1,1):
+        seam('Sneaker • Suede panel trim '+label,
+             [(s*(2.20+side*x),d,z) for x,d,z in
+              [(.47,-.41,-7.63),(.54,-.08,-7.64),(.57,.19,-7.72),(.63,.63,-7.88)]],cream,.057)
+
+
+for s in (-1,1):
+    x,d,z = shape(Vector((s*.308,1.245,7.284)))
+    rows=[]
+    for j in range(1,32):
+        a=math.pi*j/32
+        rows.append(oval(x,d,z-.14*math.cos(a),.151*math.sin(a),.154*math.sin(a),64))
+    eye=loft('Eye • '+('L' if s==1 else 'R'),rows,white)
+    eye.data.materials.append(iris)
+    eye.data.materials.append(pupil)
+    for p in eye.data.polygons:
+        c=p.center
+        r=math.hypot((c.x-x)/.151,(c.z-z)/.14)
+        if c.y < -d and r < .63:
+            p.material_index=2 if r<.26 else 1
+
+
+def hairline(p):
+    return 7.18+.75*clamp((p.y-.34)/.96)+.13*bell(abs(p.x),.65,.21)
+
+
+f = [f for f in body_faces if all(shaped[i].z>hairline(shaped[i]) for i in f)]
+scalp_pts,scalp_faces=extract(shaped,f)
+scalp=mesh('Hair • Fitted scalp',[p+(p-Vector((0,.42,7.47))).normalized()*.059
+                                  for p in scalp_pts],scalp_faces,[hairs[1]])
+shell(scalp,.027)
+
+
+def region(p):
+    x,d,z=p
+    x=abs(x)
+    if z>hairline(p):
+        return 'Crown'
+    if .15<x<.69 and d>1.17 and abs(z-(7.474+.052*bell(x,.37,.22)))<.033:
+        return 'Brow'
+    if z<7.15 and d>.63 and ((x>.55 and 6.60<z and d<1.40) or
+        (d>.97 and 6.28<z<6.629+.37*clamp((x-.24)/.48)) or
+        (d>1.37 and 6.752<z<6.89 and x<.43) or (d>1.24 and .34<x<.56 and 6.62<z<6.82)):
+        return 'Beard'
+    return ''
+
+
+grooms=defaultdict(list)
+for f in body_faces:
+    for j in range(1,len(f)-1):
+        a,b,c=[shaped[i] for i in (f[0],f[j],f[j+1])]
+        if min(a.z,b.z,c.z)<6.22:
+            continue
+        area=(b-a).cross(c-a).length/2
+        count=area*1040
+        for j in range(int(count)+(rng.random()<count%1)):
+            u,v=rng.random(),rng.random()
+            if u+v>1:
+                u,v=1-u,1-v
+            p=a+(b-a)*u+(c-a)*v
+            kind=region(p)
+            if not kind:
+                continue
+            crown=kind=='Crown'
+            if crown and p.z<7.42 and abs(p.x)>.76:
+                continue
+            brow=kind=='Brow'
+            normal=(p-Vector((0,.44,7.45 if crown else 6.79))).normalized()
+            axis=normal.cross(Vector((0,1,0))).normalized()
+            other=normal.cross(axis)
+            s=rng.uniform(0,math.tau)
+            roll=rng.uniform(.033,.060) if crown else rng.uniform(.007,.024)
+            lift=rng.uniform(.085,.155) if crown else rng.uniform(.032,.077)
+            salt=.58*bell(p.z,6.44,.19) if kind=='Beard' else 0
+            index=rng.choices(range(5),[.38,.41,.21,salt,salt*.49])[0]
+            radius=.017 if crown else (.008 if brow else .010)
+            path=[]
+            for i in range(10):
+                t=i/9
+                angle=s+t*(9.2 if crown else 5)
+                path.append(p+normal*((.035 if crown else .004)+t*lift)
+                        +roll*(axis*math.cos(angle)+other*math.sin(angle))*math.sin(math.pi*(.1+.8*t)))
+            grooms[kind,index,radius].append(path)
+
+for (kind,index,radius),paths in grooms.items():
+    tube(f'Hair • {kind} • {hairs[index].name.split(" • ")[-1]}',paths,hairs[index],radius)
+
+objects=list(char.objects)
+
+
+def bounds(objects):
+    deps=bpy.context.evaluated_depsgraph_get()
+    low=[math.inf]*3
+    high=[-math.inf]*3
+    for o in objects:
+        o=o.evaluated_get(deps)
+        for v in o.data.vertices:
+            p=o.matrix_world@v.co
+            for i in range(3):
+                low[i]=min(low[i],p[i])
+                high[i]=max(high[i],p[i])
+    return low,high
+
+
+low,high=bounds(objects)
+target=1.8034
+factor=target/(high[2]-low[2])
+for o in objects:
+    for v in o.data.vertices:
+        v.co.x*=factor
+        v.co.y*=factor
+        v.co.z=(v.co.z-low[2])*factor
+    for m in o.modifiers:
+        if m.type=='SOLIDIFY':
+            m.thickness*=factor
+        if m.type=='BEVEL':
+            m.width*=factor
+    o.data.update()
+bpy.context.view_layer.update()
+lo,hi=bounds(objects)
+# Subdivision and bevel use single precision. Remove any residual ground offset.
+for o in objects:
+    for v in o.data.vertices:
+        v.co.z -= lo[2]
+    o.data.update()
+bpy.context.view_layer.update()
+lo,hi=bounds(objects)
+assert abs(lo[2])<1e-6 and abs(hi[2]-target)<2e-6, (lo,hi)
+
+scene.render.engine='CYCLES'
+scene.cycles.samples=40
+scene.cycles.use_denoising=False
+scene.world=bpy.data.worlds.new('Neutral ambient')
+scene.world.use_nodes=True
+scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.18,.21,.27,1)
+scene.world.node_tree.nodes['Background'].inputs[1].default_value=.32
+scene.view_settings.view_transform='AgX'
+
+
+def aim(o,point):
+    o.rotation_euler=(Vector(point)-o.location).to_track_quat('-Z','Y').to_euler()
+
+
+for name,p,power,size,color in [
+    ('Large key',(-2.5,-3.6,3.1),330,3.2,(1,.91,.82)),
+    ('Front fill',(2,-2.8,1.8),145,2.6,(.76,.86,1)),
+    ('Profile fill',(2.9,1.5,2.6),160,2.6,(1,.88,.77)),
+    ('Soft rim',(-1.5,2,2.8),215,2.5,(.8,.89,1))]:
+    lamp=bpy.data.lights.new(name,'AREA')
+    lamp.energy,lamp.size,lamp.color=power,size,color
+    o=bpy.data.objects.new(name,lamp)
+    studio.objects.link(o)
+    o.location=p
+    aim(o,(0,0,1))
+
+floor_data=bpy.data.meshes.new('Backdrop')
+floor_data.from_pydata([(-200,-200,-.0002),(200,-200,-.0002),(200,200,-.0002),(-200,200,-.0002)],[],[(0,1,2,3)])
+floor_data.materials.append(mat('Slate backdrop',(.088,.104,.13),.96))
+floor=bpy.data.objects.new('Backdrop • Excluded from measurements',floor_data)
+studio.objects.link(floor)
+floor.hide_set(True)
+cameras={}
+for name,p in [('front',(0,-6,.90)),('side',(6,0,.90))]:
+    cam=bpy.data.cameras.new(name +' orthographic')
+    cam.type='ORTHO'
+    cam.ortho_scale=2.06
+    cam.clip_end=300
+    o=bpy.data.objects.new(cam.name,cam)
+    studio.objects.link(o)
+    o.location=p
+    aim(o,(0,0,.90))
+    cameras[name]=o
+scene.camera=cameras['front']
+scene.render.resolution_x=1000
+scene.render.resolution_y=1250
+scene.render.resolution_percentage=100
+scene.render.image_settings.file_format='PNG'
+scene.render.filepath='//front.png'
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type=='VIEW_3D':
+            view=area.spaces.active
+            view.region_3d.view_rotation=scene.camera.rotation_euler.to_quaternion()
+            view.region_3d.view_perspective='ORTHO'
+            view.region_3d.view_distance=3.1
+            view.region_3d.view_location=(0,0,.9)
+            view.shading.color_type='MATERIAL'
+            view.overlay.show_floor=False
+            view.overlay.show_axis_x=False
+            view.overlay.show_axis_y=False
+            view.overlay.show_extras=False
+bpy.context.view_layer.objects.active=body
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'Q-phase-01.blend'),compress=True)
+
+
+def integrity(o):
+    bm=bmesh.new()
+    bm.from_mesh(o.data)
+    types=Counter(len(f.verts) for f in bm.faces)
+    row=[len(bm.verts),len(bm.faces),types[4],types[3],sum(v for k,v in types.items() if k>4),
+         sum(e.is_boundary for e in bm.edges),sum(len(e.link_faces)>2 for e in bm.edges),
+         sum(not v.link_edges for v in bm.verts),sum(f.calc_area()<1e-12 for f in bm.faces),
+         sum(e.is_manifold and not e.is_contiguous for e in bm.edges)]
+    bm.free()
+    return row
+
+
+def triangle_tree(obj):
+    data=obj.data
+    data.calc_loop_triangles()
+    tris=[tuple(t.vertices) for t in data.loop_triangles]
+    return BVHTree.FromPolygons([v.co for v in data.vertices],tris,all_triangles=True), tris
+
+
+def overlaps(obj):
+    tree,tris=triangle_tree(obj)
+    return sum(i<j and set(tris[i]).isdisjoint(tris[j]) for i,j in tree.overlap(tree))
+
+
+def clothing_overlaps(body, garments):
+    deps=bpy.context.evaluated_depsgraph_get()
+    body_tree,_=triangle_tree(body.evaluated_get(deps))
+    counts=[]
+    for obj in garments:
+        tree,_=triangle_tree(obj.evaluated_get(deps))
+        counts.append(len(body_tree.overlap(tree)))
+    return counts
+
+
+def cm(value):
+    return f'{value*100:.5f}'
+
+
+assert not bpy.data.armatures and not bpy.data.actions
+assert all(not o.vertex_groups and tuple(o.scale)==(1,1,1) and not o.location.length
+           and all(a==0 for a in o.rotation_euler) for o in objects)
+dims=[hi[i]-lo[i] for i in range(3)]
+bare_lo,bare_hi=bounds([body])
+hoodie_pairs,pants_pairs,hood_pairs,shoe_pairs=clothing_overlaps(
+    body,[hoodie,pants,hood,bpy.data.objects['Sneaker • Upper L']])
+report=[
+    '# Phase One technical verification', '',
+    '## Scale and pose', '',
+    f'- **Standing character height {dims[2]*100:.2f} cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.',
+    f'- Width {cm(dims[0])} cm and depth {cm(dims[1])} cm. Minimum world Z {cm(abs(lo[2]))} cm to five decimal places.',
+    f'- Evaluated anatomical base, with shoes and hair excluded, spans {cm(bare_hi[2]-bare_lo[2])} cm vertically.',
+    f'- Blender {bpy.app.version_string}. Metric with one scene unit per meter. Z-up and front facing −Y.',
+    '- Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.',
+    '- All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.',
+    '- Standing A-pose is baked into the editable meshes. No armatures, vertex groups or actions are present.',
+    '- Unreal Engine import and animated deformation have not been tested.', '',
+    '## Topology and mesh integrity', '',
+    'The anatomical base retains the MakeHuman joint, face and digit loops with a subdivision modifier. Hoodie and trousers derive from the same topology. Cloth cages with open hems use Solidify to create finished shell edges. The oversized outfit is built in layers, with accessories, eyes and mesh hair separate.', '',
+    f'Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **{overlaps(body)}**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair strands and layered accessories may intentionally overlap.', '',
+    f'Evaluated cross-mesh triangle overlap counts against skin are {hoodie_pairs} for the hoodie torso and sleeves, {pants_pairs} for the trousers, {hood_pairs} for the hood, and {shoe_pairs} for the left sneaker upper. These counts include contacts and internal overlap in layered areas. They record residual intersections and do not establish deformation clearance.', '',
+    '| Editable mesh cage | Vertices | Faces | Quads | Triangles | N-gons | Boundary edges | Edges shared by >2 faces | Loose verts | Faces below 1e-12 m² | Inconsistent manifold edge winding |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+]
+report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
+report.extend(['','## Review and reproduction','',
+    'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
+    'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
+    '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
+    'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
+])
+(root/'technical-verification.md').write_text('\n'.join(report)+'\n')
+for name,o in cameras.items():
+    scene.camera=o
+    scene.render.filepath=str(root/(name+'.png'))
+    bpy.ops.render.render(write_still=True)
