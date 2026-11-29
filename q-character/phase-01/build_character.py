@@ -47,49 +47,62 @@ hairs = [mat('Hair • '+name, col) for name,col in [
     ('umber',(.034,.024,.020)), ('pepper',(.097,.084,.076)), ('salt',(.32,.30,.285))]]
 
 
-def bump(material, scale, strength, distance):
+def cel_material(material, base, *, flat=False):
+    """Use fixed studio directions and hard bands without renderer-specific nodes."""
+    material.diffuse_color = (*base, 1)
     tree = material.node_tree
-    tex = tree.nodes.new('ShaderNodeTexNoise')
-    tex.inputs['Scale'].default_value = scale
-    coords = tree.nodes.new('ShaderNodeTexCoord')
-    node = tree.nodes.new('ShaderNodeBump')
-    node.inputs['Strength'].default_value = strength
-    node.inputs['Distance'].default_value = distance
-    tree.links.new(coords.outputs['Object'],tex.inputs['Vector'])
-    tree.links.new(tex.outputs['Fac'],node.inputs['Height'])
-    tree.links.new(node.outputs['Normal'],tree.nodes.get('Principled BSDF').inputs['Normal'])
+    tree.nodes.clear()
+    emission = tree.nodes.new('ShaderNodeEmission')
+    output = tree.nodes.new('ShaderNodeOutputMaterial')
+    tree.links.new(emission.outputs['Emission'], output.inputs['Surface'])
+    if flat:
+        emission.inputs['Color'].default_value = (*base, 1)
+        return
+
+    geometry = tree.nodes.new('ShaderNodeNewGeometry')
+    dot = tree.nodes.new('ShaderNodeVectorMath')
+    dot.operation = 'DOT_PRODUCT'
+    dot.inputs[1].default_value = Vector((-.47,-.66,.72)).normalized()
+    tree.links.new(geometry.outputs['Normal'], dot.inputs[0])
+
+    # Map the signed cosine from [-1, 1] to [0, 1] for the ramp stops.
+    remap = tree.nodes.new('ShaderNodeMath')
+    remap.operation = 'MULTIPLY_ADD'
+    remap.inputs[1].default_value = .5
+    remap.inputs[2].default_value = .5
+    tree.links.new(dot.outputs['Value'], remap.inputs[0])
+    palette = tree.nodes.new('ShaderNodeValToRGB')
+    palette.label = 'Ink shadow / halftone / light'
+    ramp = palette.color_ramp
+    ramp.interpolation = 'CONSTANT'
+    ramp.elements.remove(ramp.elements[1])
+    for i,(threshold,tint) in enumerate([
+        (0,(.37,.40,.55)), (.54,(.64,.66,.76)), (.70,(1,1,1)),
+    ]):
+        stop = ramp.elements[0] if i == 0 else ramp.elements.new(threshold)
+        stop.position = threshold
+        stop.color = (*(v*m for v,m in zip(base,tint)), 1)
+    tree.links.new(remap.outputs[0], palette.inputs['Fac'])
+    tree.links.new(palette.outputs['Color'], emission.inputs['Color'])
 
 
-bump(skin, 202, .11, .0015)
-for m in (tan,rib,black,pocket_mat):
-    bump(m, 440, .26, .002)
-skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Weight'].default_value = .055
-
-def surface_color(material, scale, low, high):
-    tree = material.node_tree
-    coords = tree.nodes.new('ShaderNodeTexCoord')
-    noise = tree.nodes.new('ShaderNodeTexNoise')
-    noise.inputs['Scale'].default_value = scale
-    noise.inputs['Detail'].default_value = 3
-    ramp = tree.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = .18
-    ramp.color_ramp.elements[0].color = (*low, 1)
-    ramp.color_ramp.elements[1].position = .82
-    ramp.color_ramp.elements[1].color = (*high, 1)
-    tree.links.new(coords.outputs['Object'], noise.inputs['Vector'])
-    tree.links.new(noise.outputs['Fac'], ramp.inputs['Fac'])
-    tree.links.new(ramp.outputs['Color'], tree.nodes.get('Principled BSDF').inputs['Base Color'])
-
-
-surface_color(skin, 42, (.150,.040,.019), (.240,.092,.049))
-surface_color(tan, 155, (.390,.231,.136), (.475,.316,.205))
-surface_color(black, 210, (.016,.014,.021), (.031,.026,.035))
-surface_color(shoe, 340, (.024,.019,.018), (.063,.050,.037))
-bump(shoe, 480, .32, .0012)
-bump(cream, 620, .21, .0008)
-for m in (tan,rib,black,pocket_mat,shoe):
-    m.node_tree.nodes.get('Principled BSDF').inputs['Sheen Weight'].default_value = .21
-skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Scale'].default_value = .012
+ink = mat('Line art • warm black', (.014,.008,.016))
+glint = mat('Eye • painted catchlight', (.89,.91,.96))
+cool_hair = mat('Hair • blue charcoal accents', (.068,.075,.103))
+for material, color in [
+    (skin,(.44,.181,.089)), (lips,(.31,.091,.071)),
+    (tan,(.77,.465,.255)), (rib,(.53,.282,.134)),
+    (black,(.071,.062,.102)), (pocket_mat,(.108,.091,.140)),
+    (sole,(.028,.025,.044)), (cream,(.84,.638,.383)),
+    (shoe,(.087,.066,.083)), (white,(.86,.79,.63)),
+    (iris,(.50,.235,.075)), (pupil,(.016,.010,.015)),
+    (hairs[0],(.037,.025,.043)), (hairs[1],(.022,.018,.034)),
+    (hairs[2],(.087,.065,.081)), (hairs[3],(.168,.179,.218)),
+    (hairs[4],(.37,.368,.394)), (cool_hair,(.068,.075,.103)),
+]:
+    cel_material(material, color)
+cel_material(ink, (.014,.008,.016), flat=True)
+cel_material(glint, (.89,.91,.96), flat=True)
 
 
 base, groups = [], defaultdict(list)
@@ -127,6 +140,8 @@ def shape(p):
     d += head*clamp((d-.93)/.45)*(.175*cheek*bell(a,.50,.29) +
           .128*bell(z,7.01,.17)*bell(a,.14,.26) + .075*bell(z,6.53,.22))
     face = head*clamp((d-.96)/.47)
+    eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
+    z += .55*(z-7.285)*eyelid
     # Small differences between the two cheek and eye profiles soften the symmetry.
     d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
                + .054*bell(z,6.71,.12)*bell(a,.19,.21)
@@ -424,20 +439,30 @@ for s in (-1,1):
               [(.47,-.41,-7.63),(.54,-.08,-7.64),(.57,.19,-7.72),(.63,.63,-7.88)]],cream,.057)
 
 
+def eye_color(polygon, x, d, z, width, height):
+    c = polygon.center
+    if c.y >= -d:
+        return 0
+    dx, dz = (c.x-x)/width, (c.z-z)/height
+    if math.hypot(dx+.14,dz-.18)<.102:
+        return 3
+    r = math.hypot(dx,dz)
+    return 2 if r<.30 else 1 if r<.65 else 0
+
+
 for s in (-1,1):
     x,d,z = shape(Vector((s*.308,1.245,7.284)))
+    d += .012
+    width, height = .167, .166
     rows=[]
-    for j in range(1,32):
-        a=math.pi*j/32
-        rows.append(oval(x,d,z-.14*math.cos(a),.151*math.sin(a),.154*math.sin(a),64))
+    for j in range(1,42):
+        a=math.pi*j/42
+        rows.append(oval(x,d,z-height*math.cos(a),width*math.sin(a),.155*math.sin(a),88))
     eye=loft('Eye • '+('L' if s==1 else 'R'),rows,white)
-    eye.data.materials.append(iris)
-    eye.data.materials.append(pupil)
-    for p in eye.data.polygons:
-        c=p.center
-        r=math.hypot((c.x-x)/.151,(c.z-z)/.14)
-        if c.y < -d and r < .63:
-            p.material_index=2 if r<.26 else 1
+    for material in (iris,pupil,glint):
+        eye.data.materials.append(material)
+    for polygon in eye.data.polygons:
+        polygon.material_index = eye_color(polygon,x,d,z,width,height)
 
 
 def hairline(p):
@@ -445,66 +470,132 @@ def hairline(p):
     return 7.19+.70*clamp((p.y-.34)/.96)+.19*bell(abs(p.x),.65,.21)+edge
 
 
-f = [f for f in body_faces if all(shaped[i].z>hairline(shaped[i]) for i in f)]
-scalp_pts,scalp_faces=extract(shaped,f)
-scalp=mesh('Hair • Fitted scalp',[p+(p-Vector((0,.42,7.47))).normalized()*.059
-                                  for p in scalp_pts],scalp_faces,[hairs[1]])
-shell(scalp,.027)
+def connected_patches(faces):
+    touching = defaultdict(list)
+    for idx, face in enumerate(faces):
+        for vertex in face:
+            touching[vertex].append(idx)
+    pending = set(range(len(faces)))
+    while pending:
+        start = min(pending)
+        pending.remove(start)
+        patch = [start]
+        for idx in patch:
+            for vertex in faces[idx]:
+                for other in touching[vertex]:
+                    if other in pending:
+                        pending.remove(other)
+                        patch.append(other)
+        yield [faces[idx] for idx in sorted(patch)]
 
 
-def region(p):
+crown_candidates = [f for f in body_faces if all(shaped[i].z>hairline(shaped[i]) for i in f)]
+crown_faces = max(connected_patches(crown_candidates),key=len)
+scalp_pts,scalp_faces=extract(shaped,crown_faces)
+crown_center = Vector((0,.42,7.47))
+
+
+def crown_surface(p):
+    phase = 29*p.x+7*p.z
+    mass = .103 + .031*math.sin(phase)*math.sin(21*p.y-11*p.z)
+    return p + (p-crown_center).normalized()*mass
+
+
+scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[hairs[0]])
+sub(scalp)
+shell(scalp,.050)
+
+
+def in_beard(p):
     x,d,z=p
     x=abs(x)
-    if z>hairline(p):
-        return 'Crown'
-    if .15<x<.69 and d>1.17 and abs(z-(7.474+.052*bell(x,.37,.22)))<.033:
-        return 'Brow'
-    if z<7.15 and d>.63 and ((x>.55 and 6.60<z and d<1.40) or
-        (d>.97 and 6.28<z<6.629+.37*clamp((x-.24)/.48)) or
-        (d>1.37 and 6.752<z<6.89 and x<.43) or (d>1.24 and .34<x<.56 and 6.62<z<6.82)):
-        return 'Beard'
-    return ''
+    cheek = 6.67+.47*clamp((x-.39)/.35)+.02*math.sin(57*x)
+    jaw = 6.29 + .20*clamp((x-.49)/.47)
+    return ((d>.70 and jaw<z<cheek and (d>.97 or x>.58)) or
+            (d>1.39 and 6.755+.019*bell(x,.12,.14)<z<6.879 and x<.42))
 
 
-grooms=defaultdict(list)
-for f in body_faces:
-    for j in range(1,len(f)-1):
-        a,b,c=[shaped[i] for i in (f[0],f[j],f[j+1])]
-        if min(a.z,b.z,c.z)<6.22:
-            continue
-        area=(b-a).cross(c-a).length/2
-        count=area*1040
-        for j in range(int(count)+(rng.random()<count%1)):
-            u,v=rng.random(),rng.random()
-            if u+v>1:
-                u,v=1-u,1-v
-            p=a+(b-a)*u+(c-a)*v
-            kind=region(p)
-            if not kind:
-                continue
-            crown=kind=='Crown'
-            if crown and p.z<7.42 and abs(p.x)>.76:
-                continue
-            brow=kind=='Brow'
-            normal=(p-Vector((0,.44,7.45 if crown else 6.79))).normalized()
-            axis=normal.cross(Vector((0,1,0))).normalized()
-            other=normal.cross(axis)
-            s=rng.uniform(0,math.tau)
-            roll=rng.uniform(.028,.066) if crown else rng.uniform(.005,.027)
-            lift=rng.uniform(.074,.180) if crown else rng.uniform(.026,.087)
-            salt=.98*bell(p.z,6.43,.19) if kind=='Beard' else 0
-            index=rng.choices(range(5),[.38,.41,.21,salt,salt*.49])[0]
-            radius=.017 if crown else (.007 if brow else .009)
-            path=[]
-            for i in range(10):
-                t=i/9
-                angle=s+t*(9.2 if crown else 5)
-                path.append(p+normal*((.035 if crown else .004)+t*lift)
-                        +roll*(axis*math.cos(angle)+other*math.sin(angle))*math.sin(math.pi*(.1+.8*t)))
-            grooms[kind,index,radius].append(path)
+beard_candidates = [f for f in body_faces
+                    if min(shaped[i].z for i in f)>6.24 and in_beard(center(shaped,f))]
+beard_faces = [face for patch in connected_patches(beard_candidates) if len(patch)>6 for face in patch]
+beard_points, beard_polygons = extract(shaped,beard_faces)
+beard_center = Vector((0,.52,6.81))
+beard_mat = hairs[0].copy()
+beard_mat.name = 'Hair • Cel beard with silver chin'
+beard = mesh('Hair • Shaped beard and moustache',
+             [p+(p-beard_center).normalized()*(.029+.009*math.cos(38*p.x))
+              for p in beard_points],beard_polygons,[beard_mat])
+silver = beard.data.color_attributes.new(name='Silver chin', type='FLOAT_COLOR', domain='POINT')
+for vertex in beard.data.vertices:
+    x,y,z = vertex.co
+    fleck = .87+.10*math.sin(x*79+z*43)
+    amount = clamp((bell(x,0,.31)*bell(z,6.42,.133)-.24)*1.55) * clamp((-y-.99)*6)
+    silver.data[vertex.index].color = (amount*fleck,)*3 + (1,)
+tree = beard_mat.node_tree
+attribute = tree.nodes.new('ShaderNodeVertexColor')
+attribute.layer_name = silver.name
+mix = tree.nodes.new('ShaderNodeMixRGB')
+mix.inputs[2].default_value = (.15,.154,.185,1)
+emission = next(n for n in tree.nodes if n.type=='EMISSION')
+shade = emission.inputs['Color'].links[0].from_socket
+tree.links.new(shade,mix.inputs[1])
+tree.links.new(attribute.outputs['Color'],mix.inputs[0])
+tree.links.new(mix.outputs[0],emission.inputs['Color'])
+sub(beard,2)
+shell(beard,.027)
 
-for (kind,index,radius),paths in grooms.items():
-    tube(f'Hair • {kind} • {hairs[index].name.split(" • ")[-1]}',paths,hairs[index],radius,tapered=True)
+# Draw a small set of fitted crown and beard accents over the larger sculpted forms.
+curl_paths = defaultdict(list)
+for i,f in enumerate(crown_faces):
+    if i%2 == 0:
+        continue
+    p = center(shaped,f)
+    normal = (p-crown_center).normalized()
+    u = normal.cross(Vector((0,1,0))).normalized()
+    v = normal.cross(u)
+    anchor = crown_surface(p) + .022*normal
+    phase = rng.uniform(0,math.tau)
+    scale = rng.uniform(.027,.050)
+    path = [anchor + scale*(u*math.cos(phase+t*4.7)+v*math.sin(phase+t*4.7))*(1-.65*t)
+            for t in [j/8 for j in range(9)]]
+    curl_paths[0 if i%5 else 1].append(path)
+for i,paths in curl_paths.items():
+    tube('Hair • Crown curl accents '+str(i+1),paths,[cool_hair,hairs[2]][i],.012,tapered=True)
+
+beard_accents=[]
+for f in beard_faces[::18]:
+    p=center(shaped,f)
+    if not (6.30 < p.z < 6.56 and abs(p.x)<.55 and p.y>1.01):
+        continue
+    normal=(p-beard_center).normalized()
+    anchor=p+normal*.052
+    beard_accents.append([anchor+Vector((-.012,0,.022)),anchor,anchor+Vector((.016,0,-.018))])
+if beard_accents:
+    tube('Hair • Silver chin strokes',beard_accents,hairs[4],.009,tapered=True)
+
+# Project eyebrow and crease lines to the sculpt so they stay attached in profile.
+bpy.context.view_layer.update()
+face_eval = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+
+
+def face_path(profile, side=1):
+    result=[]
+    for x,z in profile:
+        hit,point,_,_=face_eval.ray_cast(Vector((side*x,-4,z)),Vector((0,1,0)))
+        if hit:
+            result.append((side*x,-point.y+.009,z))
+    return result
+
+
+for s in (-1,1):
+    arch = face_path([(.153,7.464),(.218,7.505),(.319,7.546),(.418,7.558),
+                      (.518,7.543),(.590,7.506)],s)
+    if len(arch)>1:
+        tube('Face • Inked brow',[arch],ink,.029,tapered=True)
+    crease = face_path([(.376,7.408),(.431,7.400),(.483,7.377)],s)
+    if len(crease)>1:
+        tube('Face • Lid accent',[crease],ink,.010,tapered=True)
+
 
 objects=list(char.objects)
 
@@ -549,37 +640,45 @@ lo,hi=bounds(objects)
 assert abs(lo[2])<1e-6 and abs(hi[2]-target)<2e-6, (lo,hi)
 
 scene.render.engine='CYCLES'
-scene.cycles.samples=56
+scene.cycles.samples=16
 scene.cycles.use_denoising=False
-scene.world=bpy.data.worlds.new('Neutral ambient')
+scene.view_settings.view_transform='Standard'
+scene.world=bpy.data.worlds.new('Blue grey animation backdrop')
 scene.world.use_nodes=True
-scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.18,.21,.27,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value=.32
-scene.view_settings.view_transform='AgX'
+scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.101,.149,.221,1)
+scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1
 
 
 def aim(o,point):
     o.rotation_euler=(Vector(point)-o.location).to_track_quat('-Z','Y').to_euler()
 
 
-for name,p,power,size,color in [
-    ('Large key',(-2.5,-3.6,3.1),300,2.45,(1,.84,.70)),
-    ('Front fill',(2,-2.8,1.8),115,2.6,(.74,.84,1)),
-    ('Profile fill',(2.9,1.5,2.6),160,2.6,(1,.88,.77)),
-    ('Soft rim',(-1.5,2,2.8),260,2.1,(.73,.85,1))]:
-    lamp=bpy.data.lights.new(name,'AREA')
-    lamp.energy,lamp.size,lamp.color=power,size,color
-    o=bpy.data.objects.new(name,lamp)
-    studio.objects.link(o)
-    o.location=p
-    aim(o,(0,0,1))
+# Use Freestyle on large forms only. The fine curl, stitch, and facial geometry
+# already carries ink colors and would add broken lines if outlined individually.
+outline = bpy.data.collections.new('Ink contours')
+scene.collection.children.link(outline)
+for obj in (body,hoodie,pants,hood,scalp,beard):
+    outline.objects.link(obj)
+for obj in objects:
+    if any(section in obj.name for section in ('Sneaker • Upper','Sneaker • Outsole','Cargo • Pocket flap')):
+        outline.objects.link(obj)
+scene.render.use_freestyle=True
+scene.render.line_thickness_mode='ABSOLUTE'
+settings = bpy.context.view_layer.freestyle_settings
+lines = settings.linesets[0] if settings.linesets else settings.linesets.new('Character contours')
+lines.select_by_collection = True
+lines.collection = outline
+lines.select_silhouette = True
+lines.select_contour = True
+lines.select_external_contour = True
+lines.select_border = False
+lines.select_crease = False
+if lines.linestyle is None:
+    lines.linestyle = bpy.data.linestyles.new('Clean ink contours')
+style = lines.linestyle
+style.thickness = 1.65
+style.color = (.018,.011,.027)
 
-floor_data=bpy.data.meshes.new('Backdrop')
-floor_data.from_pydata([(-200,-200,-.0002),(200,-200,-.0002),(200,200,-.0002),(-200,200,-.0002)],[],[(0,1,2,3)])
-floor_data.materials.append(mat('Slate backdrop',(.057,.074,.097),.96))
-floor=bpy.data.objects.new('Backdrop • Excluded from measurements',floor_data)
-studio.objects.link(floor)
-floor.hide_set(True)
 cameras={}
 for name,p in [('front',(0,-6,.90)),('side',(6,0,.90))]:
     cam=bpy.data.cameras.new(name +' orthographic')
@@ -681,7 +780,7 @@ report=[
     '- Unreal Engine import and animated deformation have not been tested.', '',
     '## Topology and mesh integrity', '',
     'The anatomical base retains the MakeHuman joint, face and digit loops with a subdivision modifier. Hoodie and trousers derive from the same topology. Cloth cages with open hems use Solidify to create finished shell edges. The oversized outfit is built in layers, with accessories, eyes and mesh hair separate.', '',
-    f'Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **{overlaps(body)}**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair strands and layered accessories may intentionally overlap.', '',
+    f'Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **{overlaps(body)}**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair accents and layered accessories may intentionally overlap.', '',
     f'Evaluated cross-mesh triangle overlap counts against skin are {hoodie_pairs} for the hoodie torso and sleeves, {pants_pairs} for the trousers, {hood_pairs} for the hood, and {shoe_pairs} for the left sneaker upper. These counts include contacts and internal overlap in layered areas. They record residual intersections and do not establish deformation clearance.', '',
     '| Editable mesh cage | Vertices | Faces | Quads | Triangles | N-gons | Boundary edges | Edges shared by >2 faces | Loose verts | Faces below 1e-12 m² | Inconsistent manifold edge winding |',
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
@@ -689,7 +788,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The art pass refines cheeks and mouth, varies skin color, tapers the curls and beard, and adds cloth drape, subtle surface grain, cargo stitching, sneaker eyelets and sole detailing. The portrait is a three-quarter view rendered from the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, graphic curl marks and silver chin accents. The eyes and upper-lid details were enlarged and inked. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
