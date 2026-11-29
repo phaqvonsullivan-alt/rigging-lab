@@ -1,0 +1,16 @@
+PASS normalized skin: 31368 vertices, 19 groups, max error 4.5e-08
+PASS shoulder weight blend: 819 vertices share both joint groups
+PASS elbow weight blend: 511 vertices share both joint groups
+PASS 45° pose: measured 45.00°, wrist error 0.000000 m, pole alignment 1.000000
+PASS shoulder: max travel 0.029 m, edge length ratios 0.836–1.196
+PASS elbow: max travel 0.074 m, edge length ratios 0.768–1.238
+PASS 90° pose: measured 90.00°, wrist error 0.000011 m, pole alignment 1.000000
+PASS shoulder: max travel 0.077 m, edge length ratios 0.635–1.525
+PASS elbow: max travel 0.191 m, edge length ratios 0.378–1.669
+PASS pole movement: elbow traveled 0.125 m, wrist error 0.000011 m
+Bones: hips, spine_01, spine_02, chest, head, clavicle.L, upper_arm.L, forearm.L, hand.L, clavicle.R, upper_arm.R, forearm.R, hand.R, thigh.L, shin.L, foot.L, thigh.R, shin.R, foot.R, wrist_ik.L, elbow_pole.L
+Constraints: forearm.L / Left Wrist IK (IK), chain=2, target=wrist_ik.L, pole=elbow_pole.L, angle=179.88°
+Info: Saved "rigging-lab.blend"
+Blender 4.3.2
+
+Blender quit
