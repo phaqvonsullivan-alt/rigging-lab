@@ -86,6 +86,31 @@ def cel_material(material, base, *, flat=False):
     tree.links.new(palette.outputs['Color'], emission.inputs['Color'])
 
 
+def shading_grain(material, frequency, anisotropy, strength, coordinate='Object'):
+    tree = material.node_tree
+    coords = tree.nodes.new('ShaderNodeTexCoord')
+    vector = tree.nodes.new('ShaderNodeVectorMath')
+    vector.operation = 'MULTIPLY'
+    vector.inputs[1].default_value = anisotropy
+    noise = tree.nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = frequency
+    noise.inputs['Detail'].default_value = 1.5
+    ramp = tree.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (.47,.45,.43,1)
+    ramp.color_ramp.elements[1].color = (1.12,1.11,1.10,1)
+    mix = tree.nodes.new('ShaderNodeMixRGB')
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs[0].default_value = strength
+    emission = next(n for n in tree.nodes if n.type=='EMISSION')
+    shade = emission.inputs['Color'].links[0].from_socket
+    tree.links.new(coords.outputs[coordinate],vector.inputs[0])
+    tree.links.new(vector.outputs['Vector'],noise.inputs['Vector'])
+    tree.links.new(noise.outputs['Fac'],ramp.inputs['Fac'])
+    tree.links.new(shade,mix.inputs[1])
+    tree.links.new(ramp.outputs['Color'],mix.inputs[2])
+    tree.links.new(mix.outputs[0],emission.inputs['Color'])
+
+
 ink = mat('Line art • warm black', (.014,.008,.016))
 glint = mat('Eye • painted catchlight', (.89,.91,.96))
 cool_hair = mat('Hair • cool silver midtone', (.37,.43,.51))
@@ -104,6 +129,10 @@ for material, color in [
     cel_material(material, color)
 cel_material(ink, (.014,.008,.016), flat=True)
 cel_material(glint, (.89,.91,.96), flat=True)
+shading_grain(skin,490,(.87,1,.83),.20)
+shading_grain(tan,560,(.93,.62,1),.34)
+shading_grain(black,490,(1,.67,.91),.26)
+
 
 
 base, groups = [], defaultdict(list)
@@ -135,11 +164,11 @@ def shape(p):
     head = clamp((z-6.10)/.49)
     cheek = bell(z,6.91,.46)
     trunk = bell(z,2.5,3.05)*(1-arm)*(1-head)
-    x *= 1 + .083*trunk + head*(.09+.10*cheek+.028*bell(z,6.53,.24))
+    x *= 1 + .083*trunk + head*(.09+.10*cheek+.049*bell(z,6.53,.24))
     d -= .84*arm
     d += trunk*(.08+.18*math.tanh((d-.17)*4))
     d += head*clamp((d-.93)/.45)*(.175*cheek*bell(a,.50,.29) +
-          .128*bell(z,7.01,.17)*bell(a,.14,.26) + .075*bell(z,6.53,.22))
+          .155*bell(z,7.01,.16)*bell(a,.13,.28) + .075*bell(z,6.53,.22))
     face = head*clamp((d-.96)/.47)
     eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
     eye_center_x = math.copysign(.346,x)
@@ -202,14 +231,14 @@ skin_tree = skin.node_tree
 skin_ramp = next(node.color_ramp for node in skin_tree.nodes if node.type=='VALTORGB')
 skin_ramp.interpolation = 'EASE'
 for stop,position,color in zip(skin_ramp.elements,(.12,.47,.83),[
-        (.090,.027,.015,1),(.218,.068,.030,1),(.428,.183,.083,1)]):
+        (.086,.024,.012,1),(.243,.077,.032,1),(.465,.198,.089,1)]):
     stop.position = position
     stop.color = color
 mask = skin_tree.nodes.new('ShaderNodeVertexColor')
 mask.layer_name = lip_color.name
 mix = skin_tree.nodes.new('ShaderNodeMixRGB')
 mix.blend_type = 'MULTIPLY'
-mix.inputs[2].default_value = (.66,.53,.55,1)
+mix.inputs[2].default_value = (.61,.48,.46,1)
 skin_emission = next(node for node in skin_tree.nodes if node.type=='EMISSION')
 skin_shade = skin_emission.inputs['Color'].links[0].from_socket
 skin_tree.links.new(mask.outputs['Color'],mix.inputs[0])
@@ -523,15 +552,15 @@ crown_center = Vector((0,.42,7.47))
 def crown_surface(p):
     phase = 29*p.x+7*p.z
     mass = .103 + .031*math.sin(phase)*math.sin(21*p.y-11*p.z)
-    return p + (p-crown_center).normalized()*(mass*.73)
+    return p + (p-crown_center).normalized()*(mass*.44)
 
 
 crown_ink = hairs[0].copy()
 crown_ink.name = 'Hair • Swept silver'
 cel_material(crown_ink, (.32,.34,.37))
 crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
-crown_ramp.elements.new(.815).color = (.40,.43,.48,1)
-crown_ramp.elements.new(.925).color = (.49,.52,.56,1)
+crown_ramp.elements.new(.815).color = (.28,.30,.34,1)
+crown_ramp.elements.new(.925).color = (.34,.36,.40,1)
 scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
@@ -612,11 +641,12 @@ shell(beard,.018)
 # X is across the head, depth increases forward, and Z is up.
 crown_direction = [(p,(p-crown_center).normalized()) for p in scalp_pts]
 lock_materials = []
-for i,tone in enumerate([(.22,.23,.26),(.37,.39,.43),(.52,.55,.59)]):
+for i,tone in enumerate([(.15,.16,.18),(.29,.31,.34),(.55,.57,.60)]):
     material = mat(f'Hair • Silver strand band {i+1}',tone)
     cel_material(material,tone)
     ramp = next(n.color_ramp for n in material.node_tree.nodes if n.type=='VALTORGB')
     ramp.interpolation = 'EASE'
+    shading_grain(material,38,(3.4,.47,1),.65,'UV')
     lock_materials.append(material)
 
 
@@ -632,7 +662,9 @@ def lock_rings(point, length, width):
     guide = Vector((.31+.35*point.x,-.94,.49))
     tangent = (guide-normal*guide.dot(normal)).normalized()
     across = tangent.cross(normal).normalized()
-    start = crown_surface(point)-normal*.075
+    start = crown_surface(point)-normal*.063
+    front = clamp((point.y-.65)/.60)
+    start += Vector((0,.037,-.107))*front
     rings = []
     for lift, sweep, radius in [(0,0,.75),(.35,.23,1),(.63,.58,.86),(.79,1.04,.51),
                                 (.81,1.43,.15),(.73,1.66,.018)]:
@@ -643,19 +675,27 @@ def lock_rings(point, length, width):
 
 
 locks = [
-    (-73,29,.42,.19),(-50,31,.48,.22),(-25,34,.55,.22),(1,35,.57,.24),
-    (24,32,.53,.22),(49,28,.52,.22),(74,22,.48,.21),
+    (-73,25,.42,.19),(-50,26,.48,.22),(-25,28,.55,.22),(1,29,.57,.24),
+    (24,28,.53,.22),(49,24,.52,.22),(74,19,.48,.21),
     (-107,31,.47,.23),(-75,54,.46,.24),(-32,58,.54,.25),(15,59,.52,.24),
     (57,53,.49,.23),(99,39,.48,.22),(126,18,.42,.21),
     (-152,35,.41,.23),(-112,57,.42,.24),(-61,75,.43,.24),
     (49,77,.42,.23),(108,62,.44,.23),(150,47,.43,.22),(179,22,.38,.22),
+    (-131,15,.36,.20),(130,16,.37,.20),(164,8,.34,.18),
 ]
 for i,(azimuth,elevation,length,width) in enumerate(locks):
     point = scalp_anchor(azimuth,elevation)
     curl = loft(f'Hair • Swept lock {i+1:02d}',lock_rings(point,length,width),lock_materials[0])
     for material in lock_materials[1:]:
         curl.data.materials.append(material)
+    uv = curl.data.uv_layers.new(name='Root to tip')
     for j,polygon in enumerate(curl.data.polygons):
+        for loop_idx in polygon.loop_indices:
+            idx = curl.data.loops[loop_idx].vertex_index
+            column = idx % 12
+            if j<60 and j%12==11 and column==0:
+                column = 12
+            uv.data[loop_idx].uv = (column/12,(idx//12)/5)
         if j < 60:
             polygon.material_index = (0,1,2,2,1,1,0,0,0,0,0,0)[j%12]
     sub(curl,2)
@@ -697,6 +737,48 @@ moustache_obj = mesh('Hair • Fitted silver moustache',moustache_points,moustac
 sub(moustache_obj)
 shell(moustache_obj,.010)
 
+# Sample the evaluated beard and mustache surfaces for short silver stubble.
+# Keeping these strokes on the groom surface preserves the close-cropped profile.
+stubble_materials = []
+for i,shade in enumerate([(.23,.21,.21),(.39,.36,.34),(.57,.54,.51)]):
+    material = mat(f'Hair • Stubble tone {i+1}',shade)
+    cel_material(material,shade)
+    stubble_materials.append(material)
+
+
+def stubble_paths(obj, density):
+    bpy.context.view_layer.update()
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    data = evaluated.data
+    data.calc_loop_triangles()
+    paths = defaultdict(list)
+    for tri in data.loop_triangles:
+        if tri.normal.y > .28 or tri.normal.length < .5:
+            continue
+        a,b,c = (data.vertices[i].co for i in tri.vertices)
+        area = (b-a).cross(c-a).length*.5
+        count = area*density
+        for _ in range(int(count)+(rng.random()<count%1)):
+            u,v = rng.random(),rng.random()
+            if u+v>1:
+                u,v=1-u,1-v
+            p=a+(b-a)*u+(c-a)*v
+            n=tri.normal
+            tangent=Vector((rng.uniform(-.44,.44),0,-1))
+            tangent=(tangent-n*tangent.dot(n)).normalized()
+            length=rng.uniform(.012,.026)
+            start=p+.002*n
+            end=p+length*tangent+.004*n
+            paths[rng.randrange(len(stubble_materials))].append(
+                [(start.x,-start.y,start.z),(end.x,-end.y,end.z)])
+    return paths
+
+
+for groom,density in ((beard,1080),(moustache_obj,950)):
+    for i,paths in stubble_paths(groom,density).items():
+        tube('Hair • Short silver strokes',paths,stubble_materials[i],.0021,tapered=True)
+
+
 
 for s in (-1,1):
     # A filled, tapered shape follows the drawing's heavy inner brow and fine tail.
@@ -714,6 +796,15 @@ for s in (-1,1):
                         (.411,7.376),(.485,7.343)],s)
     if len(crease)>1:
         tube('Face • Upper lid',[crease],ink,.012,tapered=True)
+
+
+# Soft, short contour accents define the nostrils without outlining the entire face.
+nose_ink = mat('Face • Warm nose crease',(.096,.032,.021))
+cel_material(nose_ink,(.096,.032,.021),flat=True)
+for side in (-1,1):
+    nostril = face_path([(.061,6.878),(.094,6.867),(.125,6.867),(.158,6.88)],side)
+    if len(nostril)>1:
+        tube('Face • Nostril accent',[nostril],nose_ink,.010,tapered=True)
 
 
 objects=list(char.objects)
@@ -759,12 +850,12 @@ lo,hi=bounds(objects)
 assert abs(lo[2])<1e-6 and abs(hi[2]-target)<2e-6, (lo,hi)
 
 scene.render.engine='CYCLES'
-scene.cycles.samples=16
+scene.cycles.samples=24
 scene.cycles.use_denoising=False
 scene.view_settings.view_transform='Standard'
-scene.world=bpy.data.worlds.new('Blue grey animation backdrop')
+scene.world=bpy.data.worlds.new('Warm concept-sheet backdrop')
 scene.world.use_nodes=True
-scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.077,.139,.173,1)
+scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.66,.50,.34,1)
 scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1
 
 
@@ -907,7 +998,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with shaded strand bands. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with strand-aligned UV shading and short silver stubble sampled on the groom surfaces. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
