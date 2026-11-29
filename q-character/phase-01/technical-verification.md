@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 107.35452 cm and depth 40.30392 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 177.00012 cm vertically.
+- Width 105.97208 cm and depth 39.78491 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 174.72081 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -64,10 +64,60 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Sculpted crown | 215 | 181 | 181 | 0 | 0 | 66 | 0 | 0 | 0 | 0 |
-| Hair • Shaped beard and moustache | 1065 | 908 | 908 | 0 | 0 | 314 | 0 | 0 | 0 | 0 |
-| Hair • Crown curl accents 1 | 3240 | 3024 | 2880 | 0 | 144 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Crown curl accents 2 | 810 | 756 | 720 | 0 | 36 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Silver chin strokes | 120 | 96 | 80 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Shaped beard and moustache | 1072 | 918 | 918 | 0 | 0 | 308 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 04 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 05 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 06 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 07 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 08 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 09 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 10 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 11 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 12 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 13 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 14 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 15 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 16 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 17 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 18 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 19 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 20 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 21 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 22 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 23 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 24 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 25 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 26 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 27 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 28 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 29 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 30 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 31 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 32 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 33 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 34 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 35 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 36 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 37 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 38 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 39 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 40 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 41 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 42 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 43 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 44 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 45 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 46 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 47 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 48 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 49 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 50 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 51 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept curl 52 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Silver chin strokes | 210 | 168 | 140 | 0 | 28 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Lid accent | 15 | 12 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -77,7 +127,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 
 The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, graphic curl marks and silver chin accents. The eyes and upper-lid details were enlarged and inked. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept curls, cool specular-color accents and a silver chin. Larger eye openings and inked lids informed the eye pass. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 

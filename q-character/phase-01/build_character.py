@@ -77,7 +77,7 @@ def cel_material(material, base, *, flat=False):
     ramp.interpolation = 'CONSTANT'
     ramp.elements.remove(ramp.elements[1])
     for i,(threshold,tint) in enumerate([
-        (0,(.37,.40,.55)), (.54,(.64,.66,.76)), (.70,(1,1,1)),
+        (0,(.31,.35,.51)), (.54,(.61,.63,.74)), (.70,(1,1,1)),
     ]):
         stop = ramp.elements[0] if i == 0 else ramp.elements.new(threshold)
         stop.position = threshold
@@ -88,17 +88,18 @@ def cel_material(material, base, *, flat=False):
 
 ink = mat('Line art • warm black', (.014,.008,.016))
 glint = mat('Eye • painted catchlight', (.89,.91,.96))
-cool_hair = mat('Hair • blue charcoal accents', (.068,.075,.103))
+cool_hair = mat('Hair • deep teal reflect', (.028,.113,.115))
+hair_glint = mat('Hair • teal highlight', (.048,.205,.188))
 for material, color in [
     (skin,(.44,.181,.089)), (lips,(.31,.091,.071)),
     (tan,(.77,.465,.255)), (rib,(.53,.282,.134)),
     (black,(.071,.062,.102)), (pocket_mat,(.108,.091,.140)),
     (sole,(.028,.025,.044)), (cream,(.84,.638,.383)),
-    (shoe,(.087,.066,.083)), (white,(.86,.79,.63)),
+    (shoe,(.087,.066,.083)), (white,(.96,.90,.79)),
     (iris,(.50,.235,.075)), (pupil,(.016,.010,.015)),
-    (hairs[0],(.037,.025,.043)), (hairs[1],(.022,.018,.034)),
+    (hairs[0],(.024,.028,.043)), (hairs[1],(.014,.016,.030)),
     (hairs[2],(.087,.065,.081)), (hairs[3],(.168,.179,.218)),
-    (hairs[4],(.37,.368,.394)), (cool_hair,(.068,.075,.103)),
+    (hairs[4],(.37,.368,.394)), (cool_hair,(.028,.113,.115)), (hair_glint,(.048,.205,.188)),
 ]:
     cel_material(material, color)
 cel_material(ink, (.014,.008,.016), flat=True)
@@ -141,7 +142,9 @@ def shape(p):
           .128*bell(z,7.01,.17)*bell(a,.14,.26) + .075*bell(z,6.53,.22))
     face = head*clamp((d-.96)/.47)
     eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
-    z += .55*(z-7.285)*eyelid
+    eye_center_x = math.copysign(.346,x)
+    x += .24*(x-eye_center_x)*eyelid
+    z += 1.12*(z-7.285)*eyelid
     # Small differences between the two cheek and eye profiles soften the symmetry.
     d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
                + .054*bell(z,6.71,.12)*bell(a,.19,.21)
@@ -444,16 +447,16 @@ def eye_color(polygon, x, d, z, width, height):
     if c.y >= -d:
         return 0
     dx, dz = (c.x-x)/width, (c.z-z)/height
-    if math.hypot(dx+.14,dz-.18)<.102:
+    if math.hypot(dx+.18,dz-.21)<.125:
         return 3
     r = math.hypot(dx,dz)
-    return 2 if r<.30 else 1 if r<.65 else 0
+    return 2 if r<.26 else 1 if r<.57 else 0
 
 
 for s in (-1,1):
     x,d,z = shape(Vector((s*.308,1.245,7.284)))
     d += .012
-    width, height = .167, .166
+    width, height = .187, .191
     rows=[]
     for j in range(1,42):
         a=math.pi*j/42
@@ -501,7 +504,12 @@ def crown_surface(p):
     return p + (p-crown_center).normalized()*mass
 
 
-scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[hairs[0]])
+crown_ink = hairs[0].copy()
+crown_ink.name = 'Hair • Ink with teal cel highlights'
+crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
+crown_ramp.elements.new(.815).color = (.029,.081,.092,1)
+crown_ramp.elements.new(.925).color = (.041,.156,.148,1)
+scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
 
@@ -544,23 +552,44 @@ tree.links.new(mix.outputs[0],emission.inputs['Color'])
 sub(beard,2)
 shell(beard,.027)
 
-# Draw a small set of fitted crown and beard accents over the larger sculpted forms.
-curl_paths = defaultdict(list)
-for i,f in enumerate(crown_faces):
-    if i%2 == 0:
-        continue
-    p = center(shaped,f)
-    normal = (p-crown_center).normalized()
-    u = normal.cross(Vector((0,1,0))).normalized()
-    v = normal.cross(u)
-    anchor = crown_surface(p) + .022*normal
-    phase = rng.uniform(0,math.tau)
-    scale = rng.uniform(.027,.050)
-    path = [anchor + scale*(u*math.cos(phase+t*4.7)+v*math.sin(phase+t*4.7))*(1-.65*t)
-            for t in [j/8 for j in range(9)]]
-    curl_paths[0 if i%5 else 1].append(path)
-for i,paths in curl_paths.items():
-    tube('Hair • Crown curl accents '+str(i+1),paths,[cool_hair,hairs[2]][i],.012,tapered=True)
+# Pick spaced anchors on the fitted scalp so adjoining curls overlap in silhouette.
+anchors = []
+for face in crown_faces:
+    point = center(shaped,face)
+    if point.z > 7.42:
+        anchors.append(point)
+rng.shuffle(anchors)
+selected = []
+for point in anchors:
+    if all((point-other).length > .220 for other in selected):
+        selected.append(point)
+
+
+def curl_rings(point):
+    normal = (point-crown_center).normalized()
+    # Larger locks sweep over the crown and hook sideways near their tips.
+    direction = Vector((.75,-.20,.30))
+    sweep = (direction-normal*direction.dot(normal)).normalized()
+    cross = normal.cross(sweep)
+    start = crown_surface(point)-normal*.055
+    length = rng.uniform(.19,.30)
+    width = rng.uniform(.11,.17)
+    rings = []
+    for lift,lean,radius in [(0,0,.89),(.32,.19,1),(.74,.68,.61),(1.0,1.16,.18),(.94,1.37,.045)]:
+        c = start + length*(normal*lift+sweep*lean)
+        rings.append([c+width*radius*(cross*math.cos(j*math.tau/8) +
+                      (sweep*.72)*math.sin(j*math.tau/8)) for j in range(8)])
+    return rings
+
+
+for i,point in enumerate(selected):
+    curl = loft(f'Hair • Swept curl {i+1:02d}',curl_rings(point),crown_ink)
+    curl.data.materials.append(cool_hair)
+    curl.data.materials.append(hair_glint)
+    for j,polygon in enumerate(curl.data.polygons):
+        if 8<=j<28 and j%8 in (2,3):
+            polygon.material_index = 2 if i%5==0 and j%8==2 else 1
+    sub(curl)
 
 beard_accents=[]
 for f in beard_faces[::18]:
@@ -645,7 +674,7 @@ scene.cycles.use_denoising=False
 scene.view_settings.view_transform='Standard'
 scene.world=bpy.data.worlds.new('Blue grey animation backdrop')
 scene.world.use_nodes=True
-scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.101,.149,.221,1)
+scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.077,.139,.173,1)
 scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1
 
 
@@ -676,7 +705,7 @@ lines.select_crease = False
 if lines.linestyle is None:
     lines.linestyle = bpy.data.linestyles.new('Clean ink contours')
 style = lines.linestyle
-style.thickness = 1.65
+style.thickness = 2.05
 style.color = (.018,.011,.027)
 
 cameras={}
@@ -788,7 +817,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, graphic curl marks and silver chin accents. The eyes and upper-lid details were enlarged and inked. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept curls, cool specular-color accents and a silver chin. Larger eye openings and inked lids informed the eye pass. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
