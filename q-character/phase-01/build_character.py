@@ -30,16 +30,16 @@ def mat(name, color, rough=.75):
     return m
 
 
-skin = mat('Warm umber skin', (.255,.090,.049), .57)
-lips = mat('Muting at lips', (.24,.066,.049), .54)
-tan = mat('Oatmeal fleece', (.57,.395,.278))
-rib = mat('Ribbed fleece trim', (.47,.31,.208))
-black = mat('Charcoal twill', (.041,.035,.045), .94)
-pocket_mat = mat('Charcoal pocket twill', (.055,.049,.058))
+skin = mat('Warm umber skin', (.188,.062,.030), .49)
+lips = mat('Muting at lips', (.17,.046,.037), .47)
+tan = mat('Oatmeal fleece', (.46,.295,.185))
+rib = mat('Ribbed fleece trim', (.365,.220,.131))
+black = mat('Charcoal twill', (.023,.020,.028), .94)
+pocket_mat = mat('Charcoal pocket twill', (.034,.028,.037))
 sole = mat('Graphite rubber', (.022,.019,.021))
 cream = mat('Sand suede and rubber', (.62,.49,.37))
 shoe = mat('Dark sneaker textile', (.058,.049,.042))
-white = mat('Sclera', (.36,.27,.20), .34)
+white = mat('Sclera', (.39,.30,.25), .28)
 iris = mat('Iris', (.060,.024,.012), .29)
 pupil = mat('Pupil', (.006,.004,.003), .28)
 hairs = [mat('Hair • '+name, col) for name,col in [
@@ -64,6 +64,33 @@ bump(skin, 202, .11, .0015)
 for m in (tan,rib,black,pocket_mat):
     bump(m, 440, .26, .002)
 skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Weight'].default_value = .055
+
+def surface_color(material, scale, low, high):
+    tree = material.node_tree
+    coords = tree.nodes.new('ShaderNodeTexCoord')
+    noise = tree.nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = scale
+    noise.inputs['Detail'].default_value = 3
+    ramp = tree.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = .18
+    ramp.color_ramp.elements[0].color = (*low, 1)
+    ramp.color_ramp.elements[1].position = .82
+    ramp.color_ramp.elements[1].color = (*high, 1)
+    tree.links.new(coords.outputs['Object'], noise.inputs['Vector'])
+    tree.links.new(noise.outputs['Fac'], ramp.inputs['Fac'])
+    tree.links.new(ramp.outputs['Color'], tree.nodes.get('Principled BSDF').inputs['Base Color'])
+
+
+surface_color(skin, 42, (.150,.040,.019), (.240,.092,.049))
+surface_color(tan, 155, (.390,.231,.136), (.475,.316,.205))
+surface_color(black, 210, (.016,.014,.021), (.031,.026,.035))
+surface_color(shoe, 340, (.024,.019,.018), (.063,.050,.037))
+bump(shoe, 480, .32, .0012)
+bump(cream, 620, .21, .0008)
+for m in (tan,rib,black,pocket_mat,shoe):
+    m.node_tree.nodes.get('Principled BSDF').inputs['Sheen Weight'].default_value = .21
+skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Scale'].default_value = .012
+
 
 base, groups = [], defaultdict(list)
 for line in (root/'makehuman-base.obj').read_text().splitlines():
@@ -94,11 +121,16 @@ def shape(p):
     head = clamp((z-6.10)/.49)
     cheek = bell(z,6.91,.46)
     trunk = bell(z,2.5,3.05)*(1-arm)*(1-head)
-    x *= 1 + .083*trunk + head*(.08+.066*cheek)
+    x *= 1 + .083*trunk + head*(.09+.10*cheek)
     d -= .84*arm
     d += trunk*(.08+.18*math.tanh((d-.17)*4))
-    d += head*clamp((d-.93)/.45)*(.135*cheek*bell(a,.50,.28) +
-          .10*bell(z,7.01,.19)*bell(a,.14,.24) + .075*bell(z,6.53,.22))
+    d += head*clamp((d-.93)/.45)*(.175*cheek*bell(a,.50,.29) +
+          .128*bell(z,7.01,.17)*bell(a,.14,.26) + .075*bell(z,6.53,.22))
+    face = head*clamp((d-.96)/.47)
+    # Small differences between the two cheek and eye profiles soften the symmetry.
+    d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
+               + .054*bell(z,6.71,.12)*bell(a,.19,.21)
+               + .018*bell(z,6.94,.27)*bell(x,.43,.24))
     return Vector((x,d,z))
 
 
@@ -188,13 +220,16 @@ def fleece(p, normal, source):
     a = abs(x)
     arm = clamp((a-1.57)/1.10)
     cuff = clamp((4.17-a)/.67)
-    wave = (.065*math.sin(13*z+5*a+5*y)+.04*math.sin(21*z-8*y))*arm*cuff
+    wave = (.098*math.sin(13*z+5*a+5*y)+.047*math.sin(21*z-8*y))*arm*cuff
     bulk = .279+.16*bell(z,2.65,1.6)+.055*math.sin(10*z+3*x)*bell(z,1.6,1.2)
     # The sleeve offset follows the underlying arm normals, including the underside.
     result = p.lerp(source,.62*arm)
     result += normal * ((1-arm)*.078 + arm*(.125+.29*cuff+wave))
     result.x += math.tanh(x*1.7)*(1-arm)*bulk
     result.y += math.tanh((y+.17)*4)*(1-arm)*(bulk+.07)
+    drape = .085*math.sin(11*z+3.8*x)*bell(z,1.52,.62)
+    drape += .058*math.sin(7*z-5*a)*bell(z,2.62,.77)*bell(a,1.3,.49)
+    result.y += math.tanh((y+.12)*5)*(1-arm)*drape
     result.z -= (1-arm)*.10*bell(z,1.08,.55)
     return result
 
@@ -206,7 +241,8 @@ def trousers(p, normal, source):
     fold = (.105*math.sin(z*12+x*10+y*7)+.074*math.sin(z*18-y*12))*bell(z,-6.66,1.22)
     volume = (.36+.10*bell(z,-2.7,2)+fold)*taper
     result = p.lerp(source,.43)
-    result += normal * (.205 + leg*volume)
+    knee = .10*math.sin(11*z+3.5*abs(x)+2.1*y)*bell(z,-3.9,.70)
+    result += normal * (.205 + leg*(volume+knee))
     result.x += (1-leg)*.18*math.tanh(x*2)
     result.y += .15*math.tanh((y+.16)*4)
     result.z += fold*.93
@@ -240,7 +276,7 @@ def oval(x,d,z,rx,ry,n=48):
     return [(x+rx*math.cos(i*math.tau/n),d+ry*math.sin(i*math.tau/n),z) for i in range(n)]
 
 
-def tube(name, paths, material, r):
+def tube(name, paths, material, r, tapered=False):
     points,faces = [],[]
     n = 5
     for path in paths:
@@ -251,7 +287,8 @@ def tube(name, paths, material, r):
             ref = Vector((0,0,1)) if abs(direction.z)<.91 else Vector((0,1,0))
             u = direction.cross(ref).normalized()
             v = direction.cross(u)
-            points.extend(p+r*(u*math.cos(i*math.tau/n)+v*math.sin(i*math.tau/n)) for i in range(n))
+            radius = r*(1-.76*(j/(len(path)-1))**2) if tapered else r
+            points.extend(p+radius*(u*math.cos(i*math.tau/n)+v*math.sin(i*math.tau/n)) for i in range(n))
             if j:
                 a = start+(j-1)*n
                 faces.extend((a+i,a+(i+1)%n,a+n+(i+1)%n,a+n+i) for i in range(n))
@@ -317,7 +354,11 @@ for ratio,clearance in [(1,.026),(.92,.069),(.68,.135),(.28,.147),(.02,.149)]:
 pouch = loft('Hoodie • Fitted kangaroo pocket',pouch_rings,tan,False)
 sub(pouch,2)
 shell(pouch,.039)
-seam('Hoodie • Pocket edge stitch',pouch_rings[1]+pouch_rings[1][:1],rib,.017)
+seam('Hoodie • Pocket edge stitch',pouch_rings[0]+pouch_rings[0][:1],rib,.010)
+
+# Short lower-hem lines follow the shell so the rib knit reads as part of the garment.
+hem_stitch = [fleece_front(i*.095,1.23,.020) for i in range(-15,16)]
+seam('Hoodie • Hem coverstitch',hem_stitch,rib,.010)
 
 for s in (-1,1):
     points=[fleece_front(s*x,z,.051) for x,z in
@@ -344,6 +385,8 @@ for s in (-1,1):
     label = 'L' if s==1 else 'R'
     for n, points, m in zip(('Bellows pocket','Pocket flap'),pocket_points[s],(pocket_mat,black)):
         patch('Cargo • '+n+' '+label,points,m,(s*.22,0,0))
+        stitch_path = [(x+s*.015,d,z) for x,d,z in points]
+        seam('Cargo • '+n+' topstitch '+label,stitch_path+stitch_path[:1],black,.012)
 
 
     def shoe_ring(z,width,front,back,heel_fit=0):
@@ -359,13 +402,22 @@ for s in (-1,1):
           (-7.78,.62,2.07,-.63),(-7.67,.55,1.91,-.59),(-7.49,.46,1.07,-.56),
           (-7.29,.43,.72,-.50),(-7.21,.38,.62,-.45)])]:
         sub(loft('Sneaker • '+n+' '+label,[shoe_ring(*row,heel_fit=.43 if n=='Upper' else .08) for row in rows],m))
+    welt = shoe_ring(-8.031,.678,2.19,-.70,.08)
+    seam('Sneaker • Midsole welt '+label,welt+welt[:1],sole,.017)
     toe = [p for p in shoe_ring(-7.90,.64,2.16,-.61)[4:25]]
     seam('Sneaker • Toe trim '+label,toe,cream,.058)
     laces = []
     for j in range(6):
         laces.append([(s*(2.20+x),.62+.145*j+.10*x,-7.32-.077*j+.060*(1-(x/.38)**2))
                       for x in (-.37,-.22,0,.22,.37)])
-    tube('Sneaker • Laces '+label,laces,cream,.026)
+    tube('Sneaker • Laces '+label,laces,cream,.021)
+    for side in (-1,1):
+        eyelets = []
+        for lace in laces:
+            x,d,z = lace[0] if side<0 else lace[-1]
+            ring = oval(x,d,z+.005,.036,.031,12)
+            eyelets.append(ring+ring[:1])
+        tube('Sneaker • Lace eyelets '+label,eyelets,sole,.009)
     for side in (-1,1):
         seam('Sneaker • Suede panel trim '+label,
              [(s*(2.20+side*x),d,z) for x,d,z in
@@ -389,7 +441,8 @@ for s in (-1,1):
 
 
 def hairline(p):
-    return 7.18+.75*clamp((p.y-.34)/.96)+.13*bell(abs(p.x),.65,.21)
+    edge = .022*math.sin(21*p.x) + .011*math.sin(43*p.x+.7)
+    return 7.19+.70*clamp((p.y-.34)/.96)+.19*bell(abs(p.x),.65,.21)+edge
 
 
 f = [f for f in body_faces if all(shaped[i].z>hairline(shaped[i]) for i in f)]
@@ -437,11 +490,11 @@ for f in body_faces:
             axis=normal.cross(Vector((0,1,0))).normalized()
             other=normal.cross(axis)
             s=rng.uniform(0,math.tau)
-            roll=rng.uniform(.033,.060) if crown else rng.uniform(.007,.024)
-            lift=rng.uniform(.085,.155) if crown else rng.uniform(.032,.077)
-            salt=.58*bell(p.z,6.44,.19) if kind=='Beard' else 0
+            roll=rng.uniform(.028,.066) if crown else rng.uniform(.005,.027)
+            lift=rng.uniform(.074,.180) if crown else rng.uniform(.026,.087)
+            salt=.98*bell(p.z,6.43,.19) if kind=='Beard' else 0
             index=rng.choices(range(5),[.38,.41,.21,salt,salt*.49])[0]
-            radius=.017 if crown else (.008 if brow else .010)
+            radius=.017 if crown else (.007 if brow else .009)
             path=[]
             for i in range(10):
                 t=i/9
@@ -451,7 +504,7 @@ for f in body_faces:
             grooms[kind,index,radius].append(path)
 
 for (kind,index,radius),paths in grooms.items():
-    tube(f'Hair • {kind} • {hairs[index].name.split(" • ")[-1]}',paths,hairs[index],radius)
+    tube(f'Hair • {kind} • {hairs[index].name.split(" • ")[-1]}',paths,hairs[index],radius,tapered=True)
 
 objects=list(char.objects)
 
@@ -496,7 +549,7 @@ lo,hi=bounds(objects)
 assert abs(lo[2])<1e-6 and abs(hi[2]-target)<2e-6, (lo,hi)
 
 scene.render.engine='CYCLES'
-scene.cycles.samples=40
+scene.cycles.samples=56
 scene.cycles.use_denoising=False
 scene.world=bpy.data.worlds.new('Neutral ambient')
 scene.world.use_nodes=True
@@ -510,10 +563,10 @@ def aim(o,point):
 
 
 for name,p,power,size,color in [
-    ('Large key',(-2.5,-3.6,3.1),330,3.2,(1,.91,.82)),
-    ('Front fill',(2,-2.8,1.8),145,2.6,(.76,.86,1)),
+    ('Large key',(-2.5,-3.6,3.1),300,2.45,(1,.84,.70)),
+    ('Front fill',(2,-2.8,1.8),115,2.6,(.74,.84,1)),
     ('Profile fill',(2.9,1.5,2.6),160,2.6,(1,.88,.77)),
-    ('Soft rim',(-1.5,2,2.8),215,2.5,(.8,.89,1))]:
+    ('Soft rim',(-1.5,2,2.8),260,2.1,(.73,.85,1))]:
     lamp=bpy.data.lights.new(name,'AREA')
     lamp.energy,lamp.size,lamp.color=power,size,color
     o=bpy.data.objects.new(name,lamp)
@@ -523,7 +576,7 @@ for name,p,power,size,color in [
 
 floor_data=bpy.data.meshes.new('Backdrop')
 floor_data.from_pydata([(-200,-200,-.0002),(200,-200,-.0002),(200,200,-.0002),(-200,200,-.0002)],[],[(0,1,2,3)])
-floor_data.materials.append(mat('Slate backdrop',(.088,.104,.13),.96))
+floor_data.materials.append(mat('Slate backdrop',(.057,.074,.097),.96))
 floor=bpy.data.objects.new('Backdrop • Excluded from measurements',floor_data)
 studio.objects.link(floor)
 floor.hide_set(True)
@@ -538,6 +591,14 @@ for name,p in [('front',(0,-6,.90)),('side',(6,0,.90))]:
     o.location=p
     aim(o,(0,0,.90))
     cameras[name]=o
+portrait_data = bpy.data.cameras.new('Portrait three-quarter')
+portrait_data.type = 'ORTHO'
+portrait_data.ortho_scale = .52
+portrait = bpy.data.objects.new(portrait_data.name, portrait_data)
+studio.objects.link(portrait)
+portrait.location = (1.35,-4,1.80)
+aim(portrait,(0,-.02,1.606))
+cameras['portrait'] = portrait
 scene.camera=cameras['front']
 scene.render.resolution_x=1000
 scene.render.resolution_y=1250
@@ -628,6 +689,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
+    'The art pass refines cheeks and mouth, varies skin color, tapers the curls and beard, and adds cloth drape, subtle surface grain, cargo stitching, sneaker eyelets and sole detailing. The portrait is a three-quarter view rendered from the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
@@ -635,5 +697,8 @@ report.extend(['','## Review and reproduction','',
 (root/'technical-verification.md').write_text('\n'.join(report)+'\n')
 for name,o in cameras.items():
     scene.camera=o
+    if name == 'portrait':
+        scene.render.resolution_x = 1000
+        scene.render.resolution_y = 1100
     scene.render.filepath=str(root/(name+'.png'))
     bpy.ops.render.render(write_still=True)
