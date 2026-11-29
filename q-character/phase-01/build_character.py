@@ -96,7 +96,7 @@ for material, color in [
     (black,(.071,.062,.102)), (pocket_mat,(.108,.091,.140)),
     (sole,(.028,.025,.044)), (cream,(.84,.638,.383)),
     (shoe,(.087,.066,.083)), (white,(.81,.74,.65)),
-    (iris,(.32,.36,.43)), (pupil,(.016,.010,.015)),
+    (iris,(.33,.35,.39)), (pupil,(.016,.010,.015)),
     (hairs[0],(.024,.028,.043)), (hairs[1],(.014,.016,.030)),
     (hairs[2],(.087,.065,.081)), (hairs[3],(.168,.179,.218)),
     (hairs[4],(.37,.368,.394)), (cool_hair,(.37,.43,.51)), (hair_glint,(.68,.72,.77)),
@@ -143,8 +143,8 @@ def shape(p):
     face = head*clamp((d-.96)/.47)
     eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
     eye_center_x = math.copysign(.346,x)
-    x += .36*(x-eye_center_x)*eyelid
-    z += .36*(z-7.285)*eyelid
+    x += .52*(x-eye_center_x)*eyelid
+    z += .73*(z-7.285)*eyelid
     # Small differences between the two cheek and eye profiles soften the symmetry.
     d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
                + .054*bell(z,6.71,.12)*bell(a,.19,.21)
@@ -199,6 +199,12 @@ for vertex in body.data.vertices:
     tint = width*outer_surface*clamp(1-abs(z-lip_center)/height)
     lip_color.data[vertex.index].color = (tint,tint,tint,1)
 skin_tree = skin.node_tree
+skin_ramp = next(node.color_ramp for node in skin_tree.nodes if node.type=='VALTORGB')
+skin_ramp.interpolation = 'EASE'
+for stop,position,color in zip(skin_ramp.elements,(.12,.47,.83),[
+        (.090,.027,.015,1),(.218,.068,.030,1),(.428,.183,.083,1)]):
+    stop.position = position
+    stop.color = color
 mask = skin_tree.nodes.new('ShaderNodeVertexColor')
 mask.layer_name = lip_color.name
 mix = skin_tree.nodes.new('ShaderNodeMixRGB')
@@ -472,7 +478,7 @@ def eye_color(polygon, x, d, z, width, height):
 for s in (-1,1):
     x,d,z = shape(Vector((s*.308,1.245,7.284)))
     d += .003
-    width, height = .192, .158
+    width, height = .200, .176
     rows=[]
     for j in range(1,42):
         a=math.pi*j/42
@@ -517,15 +523,15 @@ crown_center = Vector((0,.42,7.47))
 def crown_surface(p):
     phase = 29*p.x+7*p.z
     mass = .103 + .031*math.sin(phase)*math.sin(21*p.y-11*p.z)
-    return p + (p-crown_center).normalized()*mass
+    return p + (p-crown_center).normalized()*(mass*.73)
 
 
 crown_ink = hairs[0].copy()
 crown_ink.name = 'Hair • Swept silver'
-cel_material(crown_ink, (.31,.34,.39))
+cel_material(crown_ink, (.32,.34,.37))
 crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
 crown_ramp.elements.new(.815).color = (.49,.54,.60,1)
-crown_ramp.elements.new(.925).color = (.67,.72,.78,1)
+crown_ramp.elements.new(.925).color = (.61,.64,.68,1)
 scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
@@ -534,14 +540,10 @@ shell(scalp,.050)
 def beard_coverage(p):
     x,d,z = p
     x = abs(x)
-    cheek = 6.54 + .16*clamp((x-.31)/.30) + .37*clamp((x-.62)/.22)
+    cheek = 6.49 + .22*clamp((x-.32)/.34) + .37*clamp((x-.66)/.18)
     neck = 6.34 + .28*(x/.84)**2
     jawline = min(d-.80, z-neck, cheek-z, max(d-1.00,x-.62))
-    corner_x = .333 + .057*clamp((6.79-z)/.25)
-    corner = min(d-1.31, .050*(1-math.hypot((x-corner_x)/.044,(z-6.68)/.158)))
-    arch = 6.823 + .026*bell(x,.16,.14)
-    moustache = min(d-1.40,.371-x,.035*clamp(1-(x/.40)**2)-abs(z-arch))
-    return max(jawline,corner,moustache)
+    return jawline
 
 
 def fitted_patch(faces, positions, coverage):
@@ -571,8 +573,8 @@ def fitted_patch(faces, positions, coverage):
 beard_faces = [f for f in body_faces if all(6.25<shaped[i].z<7.35 for i in f)]
 beard_points, beard_polygons = fitted_patch(beard_faces,shaped,beard_coverage)
 beard_center = Vector((0,.52,6.81))
-beard_mat = mat('Hair • Close-trimmed silver beard',(.37,.39,.44))
-cel_material(beard_mat,(.37,.39,.44))
+beard_mat = mat('Hair • Close-trimmed silver beard',(.27,.27,.30))
+cel_material(beard_mat,(.27,.27,.30))
 beard_tree = beard_mat.node_tree
 coords = beard_tree.nodes.new('ShaderNodeTexCoord')
 stretch = beard_tree.nodes.new('ShaderNodeVectorMath')
@@ -596,7 +598,7 @@ beard_tree.links.new(beard_shade,strands.inputs[1])
 beard_tree.links.new(tones.outputs['Color'],strands.inputs[2])
 beard_tree.links.new(strands.outputs[0],beard_emission.inputs['Color'])
 
-beard = mesh('Hair • Fitted jawline and moustache',
+beard = mesh('Hair • Fitted jawline trim',
              [p+(p-beard_center).normalized()*.022 for p in beard_points],
              beard_polygons,[beard_mat])
 sub(beard,2)
@@ -611,21 +613,21 @@ for face in crown_faces:
 rng.shuffle(anchors)
 selected = []
 for point in anchors:
-    if all((point-other).length > .289 for other in selected):
+    if all((point-other).length > .34 for other in selected):
         selected.append(point)
 
 
 def curl_rings(point):
     normal = (point-crown_center).normalized()
     # Larger locks sweep over the crown and hook sideways near their tips.
-    direction = Vector((.71,-.47,.32))
+    direction = Vector((.60,-.68,.37))
     sweep = (direction-normal*direction.dot(normal)).normalized()
     cross = normal.cross(sweep)
     start = crown_surface(point)-normal*.083
-    length = rng.uniform(.22,.32)
-    width = rng.uniform(.17,.224)
+    length = rng.uniform(.31,.46)
+    width = rng.uniform(.19,.254)
     rings = []
-    for lift,lean,radius in [(0,0,.89),(.32,.19,1),(.74,.68,.61),(1.0,1.16,.18),(.94,1.37,.045)]:
+    for lift,lean,radius in [(0,0,.89),(.32,.19,1),(.72,.74,.72),(.98,1.27,.29),(.93,1.56,.045)]:
         c = start + length*(normal*lift+sweep*lean)
         rings.append([c+width*radius*(cross*math.cos(j*math.tau/8) +
                       (sweep*.72)*math.sin(j*math.tau/8)) for j in range(8)])
@@ -655,12 +657,36 @@ def face_path(profile, side=1):
     return result
 
 
+# Fit the moustache to the same facial surface as the eyelid and brow accents.
+moustache_points = []
+moustache_faces = []
+for i in range(37):
+    x = -.365 + .730*i/36
+    a = abs(x)
+    arch = 6.834 + .025*bell(a,.145,.113) - .137*(a/.365)**4
+    half_width = .034*max(.24,1-(a/.365)**2)
+    row = []
+    for z in (arch-half_width,arch,arch+half_width):
+        hit,point,_,_ = face_eval.ray_cast(Vector((x,-4,z)),Vector((0,1,0)))
+        if hit:
+            row.append((x,-point.y+.009,z))
+    if len(row)==3:
+        index = len(moustache_points)
+        moustache_points.extend(row)
+        if index>=3:
+            moustache_faces.extend([(index-3+j,index-2+j,index+1+j,index+j) for j in range(2)])
+moustache_obj = mesh('Hair • Fitted silver moustache',moustache_points,moustache_faces,[beard_mat])
+sub(moustache_obj)
+shell(moustache_obj,.010)
+
+
 for s in (-1,1):
     arch = face_path([(.153,7.464),(.218,7.505),(.319,7.546),(.418,7.558),
                       (.518,7.543),(.590,7.506)],s)
     if len(arch)>1:
-        tube('Face • Inked brow',[arch],ink,.029,tapered=True)
-    crease = face_path([(.255,7.368),(.321,7.387),(.394,7.376),(.469,7.344)],s)
+        tube('Face • Inked brow',[arch],ink,.036,tapered=True)
+    crease = face_path([(.227,7.347),(.278,7.382),(.342,7.391),
+                        (.411,7.376),(.485,7.343)],s)
     if len(crease)>1:
         tube('Face • Upper lid',[crease],ink,.012,tapered=True)
 
@@ -725,7 +751,7 @@ def aim(o,point):
 # already carries ink colors and would add broken lines if outlined individually.
 outline = bpy.data.collections.new('Ink contours')
 scene.collection.children.link(outline)
-for obj in (body,hoodie,pants,hood,scalp,beard):
+for obj in (hoodie,pants,hood,scalp):
     outline.objects.link(obj)
 for obj in objects:
     if any(section in obj.name for section in ('Sneaker • Upper','Sneaker • Outsole','Cargo • Pocket flap')):
@@ -855,8 +881,8 @@ report=[
 ]
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
-    'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision softens the lip tint, narrows the eye openings, and groups the hair into broader, darker silver locks. Portrait, front, and side are views of the editable scene.','',
+    'The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, larger almond-shaped eyes, a thin cheek and jaw trim, and fewer, longer overlapping silver locks. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',

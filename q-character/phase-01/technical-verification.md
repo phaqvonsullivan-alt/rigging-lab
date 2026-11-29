@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 105.64286 cm and depth 39.66131 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 174.17801 cm vertically.
+- Width 105.29149 cm and depth 39.52939 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 173.59871 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -15,7 +15,7 @@
 
 The anatomical base retains the MakeHuman joint, face and digit loops with a subdivision modifier. Hoodie and trousers derive from the same topology. Cloth cages with open hems use Solidify to create finished shell edges. The oversized outfit is built in layers, with accessories, eyes and mesh hair separate.
 
-Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **0**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair accents and layered accessories may intentionally overlap.
+Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **3**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair accents and layered accessories may intentionally overlap.
 
 Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie torso and sleeves, 0 for the trousers, 968 for the hood, and 1133 for the left sneaker upper. These counts include contacts and internal overlap in layered areas. They record residual intersections and do not establish deformation clearance.
 
@@ -64,7 +64,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Sculpted crown | 225 | 189 | 189 | 0 | 0 | 70 | 0 | 0 | 0 | 0 |
-| Hair • Fitted jawline and moustache | 657 | 522 | 356 | 96 | 70 | 282 | 0 | 0 | 0 | 0 |
+| Hair • Fitted jawline trim | 264 | 200 | 118 | 46 | 36 | 134 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -90,26 +90,17 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Hair • Swept curl 23 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 24 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 25 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 26 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 27 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 28 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 29 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 30 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 31 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 32 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 33 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 34 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 35 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Fitted silver moustache | 111 | 72 | 72 | 0 | 0 | 76 | 0 | 0 | 0 | 0 |
 | Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Face • Upper lid | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Upper lid | 25 | 22 | 20 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Face • Upper lid.001 | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Upper lid.001 | 25 | 22 | 20 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 ## Review and reproduction
 
-The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.
+The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision softens the lip tint, narrows the eye openings, and groups the hair into broader, darker silver locks. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, larger almond-shaped eyes, a thin cheek and jaw trim, and fewer, longer overlapping silver locks. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 
