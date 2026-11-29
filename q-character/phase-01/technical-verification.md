@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 105.97208 cm and depth 39.78491 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 174.72081 cm vertically.
+- Width 105.81434 cm and depth 39.72568 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 174.46076 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -64,7 +64,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Sculpted crown | 215 | 181 | 181 | 0 | 0 | 66 | 0 | 0 | 0 | 0 |
-| Hair • Trimmed beard and moustache | 606 | 464 | 464 | 0 | 0 | 280 | 0 | 0 | 0 | 0 |
+| Hair • Fitted jawline and moustache | 881 | 724 | 568 | 78 | 78 | 314 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -111,12 +111,6 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Hair • Swept curl 44 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 45 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 46 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 47 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 48 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 49 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 50 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 51 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 52 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Lid accent | 15 | 12 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -126,7 +120,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 
 The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a close-trimmed silver beard and moustache, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 

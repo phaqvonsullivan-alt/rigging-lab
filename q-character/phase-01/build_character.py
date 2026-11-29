@@ -506,39 +506,61 @@ def crown_surface(p):
 
 crown_ink = hairs[0].copy()
 crown_ink.name = 'Hair • Swept silver'
-cel_material(crown_ink, (.60,.65,.73))
+cel_material(crown_ink, (.41,.45,.52))
 crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
-crown_ramp.elements.new(.815).color = (.75,.80,.86,1)
-crown_ramp.elements.new(.925).color = (.91,.94,.98,1)
+crown_ramp.elements.new(.815).color = (.63,.69,.77,1)
+crown_ramp.elements.new(.925).color = (.84,.88,.94,1)
 scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
 
 
-def in_beard(p):
-    x,d,z=p
-    x=abs(x)
-    # Preserve the open cheek and the space immediately below the lower lip.
-    cheek = 6.56 + .19*clamp((x-.32)/.31) + .37*clamp((x-.62)/.21)
-    jaw = 6.35 + .19*clamp((x-.48)/.42)
-    jawline = d>.79 and jaw<z<cheek and (d>.99 or x>.62)
-    mouth_corner = .31<x<.414 and d>1.35 and 6.55<z<6.84
-    moustache = d>1.39 and 6.787+.014*bell(x,.10,.14)<z<6.872 and x<.40
-    return jawline or mouth_corner or moustache
+def beard_coverage(p):
+    x,d,z = p
+    x = abs(x)
+    cheek = 6.56 + .22*clamp((x-.29)/.33) + .38*clamp((x-.62)/.22)
+    neck = 6.34 + .28*(x/.84)**2
+    jawline = min(d-.80, z-neck, cheek-z, max(d-1.00,x-.62))
+    corner = min(d-1.31, .055*(1-math.hypot((x-.353)/.073,(z-6.686)/.177)))
+    arch = 6.823 + .026*bell(x,.16,.14)
+    moustache = min(d-1.40,.403-x,.052-abs(z-arch))
+    return max(jawline,corner,moustache)
 
 
-beard_candidates = [f for f in body_faces
-                    if min(shaped[i].z for i in f)>6.31 and in_beard(center(shaped,f))]
-beard_faces = [face for patch in connected_patches(beard_candidates) if len(patch)>6 for face in patch]
-beard_points, beard_polygons = extract(shaped,beard_faces)
+def fitted_patch(faces, positions, coverage):
+    """Clip each surface polygon at the groom boundary and share cut vertices."""
+    points, polygons, indices = [], [], {}
+    distances = {i: coverage(positions[i]) for f in faces for i in f}
+    for face in faces:
+        clipped = []
+        for a,b in zip(face[-1:]+face[:-1],face):
+            va,vb = distances[a],distances[b]
+            if (va>=0) != (vb>=0):
+                key = tuple(sorted((a,b)))
+                if key not in indices:
+                    indices[key] = len(points)
+                    points.append(positions[a].lerp(positions[b],va/(va-vb)))
+                clipped.append(indices[key])
+            if vb>=0:
+                if b not in indices:
+                    indices[b] = len(points)
+                    points.append(positions[b])
+                clipped.append(indices[b])
+        if len(clipped)>=3:
+            polygons.append(tuple(clipped))
+    return points, polygons
+
+
+beard_faces = [f for f in body_faces if all(6.25<shaped[i].z<7.35 for i in f)]
+beard_points, beard_polygons = fitted_patch(beard_faces,shaped,beard_coverage)
 beard_center = Vector((0,.52,6.81))
-beard_mat = mat('Hair • Close-trimmed silver beard',(.45,.46,.51))
-cel_material(beard_mat,(.45,.46,.51))
-beard = mesh('Hair • Trimmed beard and moustache',
-             [p+(p-beard_center).normalized()*.017 for p in beard_points],
+beard_mat = mat('Hair • Close-trimmed silver beard',(.37,.39,.44))
+cel_material(beard_mat,(.37,.39,.44))
+beard = mesh('Hair • Fitted jawline and moustache',
+             [p+(p-beard_center).normalized()*.022 for p in beard_points],
              beard_polygons,[beard_mat])
 sub(beard,2)
-shell(beard,.019)
+shell(beard,.018)
 
 # Pick spaced anchors on the fitted scalp so adjoining curls overlap in silhouette.
 anchors = []
@@ -549,19 +571,19 @@ for face in crown_faces:
 rng.shuffle(anchors)
 selected = []
 for point in anchors:
-    if all((point-other).length > .220 for other in selected):
+    if all((point-other).length > .249 for other in selected):
         selected.append(point)
 
 
 def curl_rings(point):
     normal = (point-crown_center).normalized()
     # Larger locks sweep over the crown and hook sideways near their tips.
-    direction = Vector((.75,-.20,.30))
+    direction = Vector((.71,-.47,.32))
     sweep = (direction-normal*direction.dot(normal)).normalized()
     cross = normal.cross(sweep)
     start = crown_surface(point)-normal*.055
     length = rng.uniform(.19,.30)
-    width = rng.uniform(.11,.17)
+    width = rng.uniform(.135,.192)
     rings = []
     for lift,lean,radius in [(0,0,.89),(.32,.19,1),(.74,.68,.61),(1.0,1.16,.18),(.94,1.37,.045)]:
         c = start + length*(normal*lift+sweep*lean)
@@ -794,7 +816,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a close-trimmed silver beard and moustache, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
