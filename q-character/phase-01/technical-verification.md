@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 105.29149 cm and depth 39.52939 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 173.59871 cm vertically.
+- Width 103.72963 cm and depth 38.94303 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 171.02362 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -63,44 +63,40 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Sneaker • Suede panel trim L.001 | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Sculpted crown | 225 | 189 | 189 | 0 | 0 | 70 | 0 | 0 | 0 | 0 |
-| Hair • Fitted jawline trim | 264 | 200 | 118 | 46 | 36 | 134 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 04 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 05 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 06 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 07 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 08 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 09 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 10 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 11 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 12 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 13 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 14 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 15 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 16 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 17 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 18 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 19 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 20 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 21 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 22 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 23 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 24 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 25 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Sculpted crown | 292 | 245 | 245 | 0 | 0 | 92 | 0 | 0 | 0 | 0 |
+| Hair • Fitted jawline trim | 322 | 254 | 168 | 48 | 38 | 142 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 01 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 02 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 03 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 04 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 05 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 06 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 07 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 08 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 09 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 10 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 11 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 12 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 13 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 14 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 15 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 16 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 17 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 18 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 19 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 20 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 21 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Fitted silver moustache | 111 | 72 | 72 | 0 | 0 | 76 | 0 | 0 | 0 | 0 |
-| Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Tapered brow | 16 | 7 | 7 | 0 | 0 | 16 | 0 | 0 | 0 | 0 |
 | Face • Upper lid | 25 | 22 | 20 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Tapered brow.001 | 16 | 7 | 7 | 0 | 0 | 16 | 0 | 0 | 0 | 0 |
 | Face • Upper lid.001 | 25 | 22 | 20 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 ## Review and reproduction
 
 The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, larger almond-shaped eyes, a thin cheek and jaw trim, and fewer, longer overlapping silver locks. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with shaded strand bands. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 
