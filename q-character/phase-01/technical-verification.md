@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 104.13852 cm and depth 39.09654 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 171.69776 cm vertically.
+- Width 104.17181 cm and depth 39.11567 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 171.75264 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -15,9 +15,9 @@
 
 The anatomical base retains the MakeHuman joint, face and digit loops with a subdivision modifier. Hoodie and trousers derive from the same topology. Cloth cages with open hems use Solidify to create finished shell edges. The oversized outfit is built in layers, with accessories, eyes and mesh hair separate.
 
-Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **7**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair accents and layered accessories may intentionally overlap.
+Nonadjacent triangle pairs flagged by the body cage BVH overlap query: **3**. This counts overlapping triangles with disjoint vertex indices. It is a diagnostic for the cage, with no claim of whole-scene intersection clearance. Hair accents and layered accessories may intentionally overlap.
 
-Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie torso and sleeves, 0 for the trousers, 968 for the hood, and 1133 for the left sneaker upper. These counts include contacts and internal overlap in layered areas. They record residual intersections and do not establish deformation clearance.
+Evaluated cross-mesh triangle overlap counts against skin are 686 for the hoodie torso and sleeves, 0 for the trousers, 2026 for the hood, and 1133 for the left sneaker upper. These counts include contacts and internal overlap in layered areas. They record residual intersections and do not establish deformation clearance.
 
 | Editable mesh cage | Vertices | Faces | Quads | Triangles | N-gons | Boundary edges | Edges shared by >2 faces | Loose verts | Faces below 1e-12 m² | Inconsistent manifold edge winding |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -26,6 +26,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Cargo trousers • Waist and legs | 1596 | 1540 | 1540 | 0 | 0 | 114 | 0 | 0 | 0 | 0 |
 | Hoodie • Folded hood | 504 | 432 | 432 | 0 | 0 | 144 | 0 | 0 | 0 | 0 |
 | Hoodie • Hood opening stitch | 365 | 362 | 360 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hoodie • Folded neckline | 365 | 362 | 360 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hoodie • Fitted kangaroo pocket | 90 | 72 | 72 | 0 | 0 | 36 | 0 | 0 | 0 | 0 |
 | Hoodie • Pocket edge stitch | 95 | 92 | 90 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hoodie • Hem coverstitch | 155 | 152 | 150 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -63,8 +64,8 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Sneaker • Suede panel trim L.001 | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Sculpted crown | 292 | 245 | 245 | 0 | 0 | 92 | 0 | 0 | 0 | 0 |
-| Hair • Fitted jawline trim | 318 | 252 | 174 | 44 | 34 | 138 | 0 | 0 | 0 | 0 |
+| Hair • Sculpted crown | 331 | 271 | 271 | 0 | 0 | 118 | 0 | 0 | 0 | 0 |
+| Hair • Fitted jawline trim | 336 | 266 | 184 | 46 | 36 | 146 | 0 | 0 | 0 | 0 |
 | Hair • Swept lock 01 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept lock 02 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept lock 03 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -89,13 +90,17 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Hair • Swept lock 22 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept lock 23 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept lock 24 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 25 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 26 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 27 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Swept lock 28 | 72 | 62 | 60 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Fitted silver moustache | 111 | 72 | 72 | 0 | 0 | 76 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes | 7090 | 4963 | 3545 | 0 | 1418 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes.001 | 7660 | 5362 | 3830 | 0 | 1532 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes.002 | 7380 | 5166 | 3690 | 0 | 1476 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes.003 | 210 | 147 | 105 | 0 | 42 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes.004 | 270 | 189 | 135 | 0 | 54 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Short silver strokes.005 | 220 | 154 | 110 | 0 | 44 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes | 8060 | 5642 | 4030 | 0 | 1612 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes.001 | 8230 | 5761 | 4115 | 0 | 1646 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes.002 | 8070 | 5649 | 4035 | 0 | 1614 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes.003 | 170 | 119 | 85 | 0 | 34 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes.004 | 210 | 147 | 105 | 0 | 42 | 0 | 0 | 0 | 0 | 0 |
+| Hair • Short silver strokes.005 | 430 | 301 | 215 | 0 | 86 | 0 | 0 | 0 | 0 | 0 |
 | Face • Tapered brow | 16 | 7 | 7 | 0 | 0 | 16 | 0 | 0 | 0 | 0 |
 | Face • Upper lid | 25 | 22 | 20 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Tapered brow.001 | 16 | 7 | 7 | 0 | 0 | 16 | 0 | 0 | 0 | 0 |
@@ -107,7 +112,7 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 
 The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with strand-aligned UV shading and short silver stubble sampled on the groom surfaces. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept and uploaded turntable video guided the warm skin palette, layered silver hair, raised hoodie collar, wider fold shapes, and cargo silhouette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with strand-aligned UV shading and short silver stubble sampled on the groom surfaces. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 
