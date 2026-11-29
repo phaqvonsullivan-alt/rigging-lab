@@ -95,11 +95,11 @@ for material, color in [
     (tan,(.77,.465,.255)), (rib,(.53,.282,.134)),
     (black,(.071,.062,.102)), (pocket_mat,(.108,.091,.140)),
     (sole,(.028,.025,.044)), (cream,(.84,.638,.383)),
-    (shoe,(.087,.066,.083)), (white,(.96,.90,.79)),
-    (iris,(.65,.69,.75)), (pupil,(.016,.010,.015)),
+    (shoe,(.087,.066,.083)), (white,(.81,.74,.65)),
+    (iris,(.32,.36,.43)), (pupil,(.016,.010,.015)),
     (hairs[0],(.024,.028,.043)), (hairs[1],(.014,.016,.030)),
     (hairs[2],(.087,.065,.081)), (hairs[3],(.168,.179,.218)),
-    (hairs[4],(.37,.368,.394)), (cool_hair,(.37,.43,.51)), (hair_glint,(.84,.89,.95)),
+    (hairs[4],(.37,.368,.394)), (cool_hair,(.37,.43,.51)), (hair_glint,(.68,.72,.77)),
 ]:
     cel_material(material, color)
 cel_material(ink, (.014,.008,.016), flat=True)
@@ -135,7 +135,7 @@ def shape(p):
     head = clamp((z-6.10)/.49)
     cheek = bell(z,6.91,.46)
     trunk = bell(z,2.5,3.05)*(1-arm)*(1-head)
-    x *= 1 + .083*trunk + head*(.09+.10*cheek)
+    x *= 1 + .083*trunk + head*(.09+.10*cheek+.028*bell(z,6.53,.24))
     d -= .84*arm
     d += trunk*(.08+.18*math.tanh((d-.17)*4))
     d += head*clamp((d-.93)/.45)*(.175*cheek*bell(a,.50,.29) +
@@ -143,8 +143,8 @@ def shape(p):
     face = head*clamp((d-.96)/.47)
     eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
     eye_center_x = math.copysign(.346,x)
-    x += .24*(x-eye_center_x)*eyelid
-    z += 1.12*(z-7.285)*eyelid
+    x += .36*(x-eye_center_x)*eyelid
+    z += .36*(z-7.285)*eyelid
     # Small differences between the two cheek and eye profiles soften the symmetry.
     d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
                + .054*bell(z,6.71,.12)*bell(a,.19,.21)
@@ -188,11 +188,27 @@ def sub(o, level=1):
 body_faces = groups['body']
 shaped = [shape(p) for p in base]
 pts,faces = extract(shaped,body_faces)
-body = mesh('Q • Complete anatomical mesh',pts,faces,[skin,lips])
-for p in body.data.polygons:
-    x,y,z = p.center
-    if 6.60 < z < 6.79 and abs(x)<.34 and y< -1.48:
-        p.material_index = 1
+body = mesh('Q • Complete anatomical mesh',pts,faces,[skin])
+lip_color = body.data.color_attributes.new(name='Lip tint',type='FLOAT_COLOR',domain='POINT')
+for vertex in body.data.vertices:
+    x,y,z = vertex.co
+    width = clamp(1-(abs(x)/.34)**2)
+    lip_center = 6.704+.015*bell(abs(x),.14,.10)
+    height = .052+.026*width
+    outer_surface = clamp((-y-1.51)/.12)
+    tint = width*outer_surface*clamp(1-abs(z-lip_center)/height)
+    lip_color.data[vertex.index].color = (tint,tint,tint,1)
+skin_tree = skin.node_tree
+mask = skin_tree.nodes.new('ShaderNodeVertexColor')
+mask.layer_name = lip_color.name
+mix = skin_tree.nodes.new('ShaderNodeMixRGB')
+mix.blend_type = 'MULTIPLY'
+mix.inputs[2].default_value = (.66,.53,.55,1)
+skin_emission = next(node for node in skin_tree.nodes if node.type=='EMISSION')
+skin_shade = skin_emission.inputs['Color'].links[0].from_socket
+skin_tree.links.new(mask.outputs['Color'],mix.inputs[0])
+skin_tree.links.new(skin_shade,mix.inputs[1])
+skin_tree.links.new(mix.outputs[0],skin_emission.inputs['Color'])
 sub(body)
 body_vertex_ids=sorted({i for f in body_faces for i in f})
 body_normals={idx: body.data.vertices[j].normal.copy() for j,idx in enumerate(body_vertex_ids)}
@@ -447,16 +463,16 @@ def eye_color(polygon, x, d, z, width, height):
     if c.y >= -d:
         return 0
     dx, dz = (c.x-x)/width, (c.z-z)/height
-    if math.hypot(dx+.18,dz-.21)<.125:
+    if math.hypot(dx+.19,dz-.25)<.092:
         return 3
     r = math.hypot(dx,dz)
-    return 2 if r<.26 else 1 if r<.57 else 0
+    return 2 if r<.30 else 1 if r<.72 else 0
 
 
 for s in (-1,1):
     x,d,z = shape(Vector((s*.308,1.245,7.284)))
-    d += .012
-    width, height = .187, .191
+    d += .003
+    width, height = .192, .158
     rows=[]
     for j in range(1,42):
         a=math.pi*j/42
@@ -470,7 +486,7 @@ for s in (-1,1):
 
 def hairline(p):
     edge = .022*math.sin(21*p.x) + .011*math.sin(43*p.x+.7)
-    return 7.19+.70*clamp((p.y-.34)/.96)+.19*bell(abs(p.x),.65,.21)+edge
+    return 7.19+.70*clamp((p.y-.34)/.96)+.19*bell(abs(p.x),.65,.21)-.16*bell(p.x,0,.28)*clamp((p.y-.75)/.51)+edge
 
 
 def connected_patches(faces):
@@ -506,10 +522,10 @@ def crown_surface(p):
 
 crown_ink = hairs[0].copy()
 crown_ink.name = 'Hair • Swept silver'
-cel_material(crown_ink, (.41,.45,.52))
+cel_material(crown_ink, (.31,.34,.39))
 crown_ramp = next(n for n in crown_ink.node_tree.nodes if n.type=='VALTORGB').color_ramp
-crown_ramp.elements.new(.815).color = (.63,.69,.77,1)
-crown_ramp.elements.new(.925).color = (.84,.88,.94,1)
+crown_ramp.elements.new(.815).color = (.49,.54,.60,1)
+crown_ramp.elements.new(.925).color = (.67,.72,.78,1)
 scalp=mesh('Hair • Sculpted crown',[crown_surface(p) for p in scalp_pts],scalp_faces,[crown_ink])
 sub(scalp)
 shell(scalp,.050)
@@ -518,12 +534,13 @@ shell(scalp,.050)
 def beard_coverage(p):
     x,d,z = p
     x = abs(x)
-    cheek = 6.56 + .22*clamp((x-.29)/.33) + .38*clamp((x-.62)/.22)
+    cheek = 6.54 + .16*clamp((x-.31)/.30) + .37*clamp((x-.62)/.22)
     neck = 6.34 + .28*(x/.84)**2
     jawline = min(d-.80, z-neck, cheek-z, max(d-1.00,x-.62))
-    corner = min(d-1.31, .055*(1-math.hypot((x-.353)/.073,(z-6.686)/.177)))
+    corner_x = .333 + .057*clamp((6.79-z)/.25)
+    corner = min(d-1.31, .050*(1-math.hypot((x-corner_x)/.044,(z-6.68)/.158)))
     arch = 6.823 + .026*bell(x,.16,.14)
-    moustache = min(d-1.40,.403-x,.052-abs(z-arch))
+    moustache = min(d-1.40,.371-x,.035*clamp(1-(x/.40)**2)-abs(z-arch))
     return max(jawline,corner,moustache)
 
 
@@ -556,6 +573,29 @@ beard_points, beard_polygons = fitted_patch(beard_faces,shaped,beard_coverage)
 beard_center = Vector((0,.52,6.81))
 beard_mat = mat('Hair • Close-trimmed silver beard',(.37,.39,.44))
 cel_material(beard_mat,(.37,.39,.44))
+beard_tree = beard_mat.node_tree
+coords = beard_tree.nodes.new('ShaderNodeTexCoord')
+stretch = beard_tree.nodes.new('ShaderNodeVectorMath')
+stretch.operation = 'MULTIPLY'
+stretch.inputs[1].default_value = (1,.85,.32)
+grain = beard_tree.nodes.new('ShaderNodeTexNoise')
+grain.inputs['Scale'].default_value = 920
+grain.inputs['Detail'].default_value = 1
+tones = beard_tree.nodes.new('ShaderNodeValToRGB')
+tones.color_ramp.elements[0].color = (.48,.49,.51,1)
+tones.color_ramp.elements[1].color = (1.25,1.24,1.23,1)
+strands = beard_tree.nodes.new('ShaderNodeMixRGB')
+strands.blend_type = 'MULTIPLY'
+strands.inputs[0].default_value = .48
+beard_emission = next(node for node in beard_tree.nodes if node.type=='EMISSION')
+beard_shade = beard_emission.inputs['Color'].links[0].from_socket
+beard_tree.links.new(coords.outputs['Object'],stretch.inputs[0])
+beard_tree.links.new(stretch.outputs['Vector'],grain.inputs['Vector'])
+beard_tree.links.new(grain.outputs['Fac'],tones.inputs['Fac'])
+beard_tree.links.new(beard_shade,strands.inputs[1])
+beard_tree.links.new(tones.outputs['Color'],strands.inputs[2])
+beard_tree.links.new(strands.outputs[0],beard_emission.inputs['Color'])
+
 beard = mesh('Hair • Fitted jawline and moustache',
              [p+(p-beard_center).normalized()*.022 for p in beard_points],
              beard_polygons,[beard_mat])
@@ -571,7 +611,7 @@ for face in crown_faces:
 rng.shuffle(anchors)
 selected = []
 for point in anchors:
-    if all((point-other).length > .249 for other in selected):
+    if all((point-other).length > .289 for other in selected):
         selected.append(point)
 
 
@@ -581,9 +621,9 @@ def curl_rings(point):
     direction = Vector((.71,-.47,.32))
     sweep = (direction-normal*direction.dot(normal)).normalized()
     cross = normal.cross(sweep)
-    start = crown_surface(point)-normal*.055
-    length = rng.uniform(.19,.30)
-    width = rng.uniform(.135,.192)
+    start = crown_surface(point)-normal*.083
+    length = rng.uniform(.22,.32)
+    width = rng.uniform(.17,.224)
     rings = []
     for lift,lean,radius in [(0,0,.89),(.32,.19,1),(.74,.68,.61),(1.0,1.16,.18),(.94,1.37,.045)]:
         c = start + length*(normal*lift+sweep*lean)
@@ -620,9 +660,9 @@ for s in (-1,1):
                       (.518,7.543),(.590,7.506)],s)
     if len(arch)>1:
         tube('Face • Inked brow',[arch],ink,.029,tapered=True)
-    crease = face_path([(.376,7.408),(.431,7.400),(.483,7.377)],s)
+    crease = face_path([(.255,7.368),(.321,7.387),(.394,7.376),(.469,7.344)],s)
     if len(crease)>1:
-        tube('Face • Lid accent',[crease],ink,.010,tapered=True)
+        tube('Face • Upper lid',[crease],ink,.012,tapered=True)
 
 
 objects=list(char.objects)
@@ -816,7 +856,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision softens the lip tint, narrows the eye openings, and groups the hair into broader, darker silver locks. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',

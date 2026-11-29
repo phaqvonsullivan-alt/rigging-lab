@@ -3,8 +3,8 @@
 ## Scale and pose
 
 - **Standing character height 180.34 cm** measured from outsole to highest crown curl. Measurement tolerance is 0.002 mm.
-- Width 105.81434 cm and depth 39.72568 cm. Minimum world Z 0.00000 cm to five decimal places.
-- Evaluated anatomical base, with shoes and hair excluded, spans 174.46076 cm vertically.
+- Width 105.64286 cm and depth 39.66131 cm. Minimum world Z 0.00000 cm to five decimal places.
+- Evaluated anatomical base, with shoes and hair excluded, spans 174.17801 cm vertically.
 - Blender 4.3.2. Metric with one scene unit per meter. Z-up and front facing −Y.
 - Evaluated character vertices supply the bounds. Cameras, lights and backdrop are excluded.
 - All character objects have zero location and rotation and unit scale. World origin sits between the feet at ground level.
@@ -63,8 +63,8 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Sneaker • Suede panel trim L.001 | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • R | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Eye • L | 3608 | 3522 | 3520 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Sculpted crown | 215 | 181 | 181 | 0 | 0 | 66 | 0 | 0 | 0 | 0 |
-| Hair • Fitted jawline and moustache | 881 | 724 | 568 | 78 | 78 | 314 | 0 | 0 | 0 | 0 |
+| Hair • Sculpted crown | 225 | 189 | 189 | 0 | 0 | 70 | 0 | 0 | 0 | 0 |
+| Hair • Fitted jawline and moustache | 657 | 522 | 356 | 96 | 70 | 282 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 01 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 02 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 03 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -100,27 +100,16 @@ Evaluated cross-mesh triangle overlap counts against skin are 708 for the hoodie
 | Hair • Swept curl 33 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 34 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Hair • Swept curl 35 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 36 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 37 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 38 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 39 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 40 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 41 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 42 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 43 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 44 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 45 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Hair • Swept curl 46 | 40 | 34 | 32 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Face • Lid accent | 15 | 12 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Upper lid | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Face • Inked brow.001 | 30 | 27 | 25 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Face • Lid accent.001 | 15 | 12 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Face • Upper lid.001 | 20 | 17 | 15 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 ## Review and reproduction
 
 The supplied portrait and turnaround guided the cheeks and nose, warm brown skin, short tight curls, salt-and-pepper beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. Facial likeness was modeled by eye and awaits Q’s approval. Martez’s technical approval is pending.
 
-The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. Portrait, front, and side are views of the editable scene.
+The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept also deepened the warm brown skin palette. The likeness revision softens the lip tint, narrows the eye openings, and groups the hair into broader, darker silver locks. Portrait, front, and side are views of the editable scene.
 
 Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:
 
