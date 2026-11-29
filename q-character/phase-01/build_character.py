@@ -5,7 +5,7 @@ import math
 import random
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 root = Path(__file__).resolve().parent
@@ -170,15 +170,15 @@ def shape(p):
     d -= .84*arm
     d += trunk*(.08+.18*math.tanh((d-.17)*4))
     d += head*clamp((d-.93)/.45)*(.175*cheek*bell(a,.50,.29) +
-          .155*bell(z,7.01,.16)*bell(a,.13,.28) + .075*bell(z,6.53,.22))
+          .223*bell(z,6.99,.145)*bell(a,.12,.237) + .075*bell(z,6.53,.22))
     face = head*clamp((d-.96)/.47)
     eyelid = bell(a,.319,.20)*bell(z,7.285,.26)*clamp((d-1.15)/.18)
     eye_center_x = math.copysign(.346,x)
-    x += .52*(x-eye_center_x)*eyelid
-    z += 1.01*(z-7.285)*eyelid
+    x += .68*(x-eye_center_x)*eyelid
+    z += .74*(z-7.285)*eyelid + .031*(a-.27)/.23*eyelid
     # Small differences between the two cheek and eye profiles soften the symmetry.
     d += face*(.036*bell(z,7.27,.105)*bell(a,.33,.21)
-               + .054*bell(z,6.71,.12)*bell(a,.19,.21)
+               + .018*bell(z,6.71,.10)*bell(a,.16,.21)
                + .018*bell(z,6.94,.27)*bell(x,.43,.24))
     return Vector((x,d,z))
 
@@ -310,11 +310,12 @@ def trousers(p, normal, source):
     x,y,z = p
     leg = clamp((-z-.1)/1.8)
     taper = 1-.83*bell(z,-7.39,.37)
-    fold = (.105*math.sin(z*12+x*10+y*7)+.074*math.sin(z*18-y*12))*bell(z,-6.66,1.22)
+    fold = (.132*math.sin(z*12+abs(x)*10+y*7)+.096*math.sin(z*18-y*12))*bell(z,-6.66,1.22)
     volume = (.36+.10*bell(z,-2.7,2)+fold)*taper
     result = p.lerp(source,.43)
     knee = .142*math.sin(11*z+4.1*abs(x)+2.1*y)*bell(z,-3.9,.83)
-    knee += .063*math.sin(15*z-5*abs(x))*bell(z,-2.3,.82)
+    knee += .081*math.sin(15*z-5*abs(x))*bell(z,-2.3,.82)
+    knee += .157*math.sin(11*z-8.2*abs(x)+4*y)*bell(z,-5.6,1.65)
     result += normal * (.205 + leg*(volume+knee))
     result.x += (1-leg)*.18*math.tanh(x*2)
     result.y += .15*math.tanh((y+.16)*4)
@@ -397,6 +398,33 @@ sub(hood,2)
 shell(hood,.053)
 seam('Hoodie • Hood opening stitch',hood_rings[3]+hood_rings[3][:1],rib,.018)
 seam('Hoodie • Folded neckline',hood_rings[2]+hood_rings[2][:1],tan,.037)
+
+
+def collar_fold(side):
+    path = [
+        (-.041,1.56,5.22,.076),(.30,1.57,5.28,.14),(.57,1.51,5.41,.18),
+        (.78,1.31,5.62,.21),(.98,1.04,5.84,.22),(1.10,.69,6.04,.18),
+        (1.04,.30,6.10,.12),(.91,.02,6.11,.057),
+    ]
+    rows = []
+    for i,(x,d,z,radius) in enumerate(path):
+        before = Vector(path[max(0,i-1)][:3])
+        after = Vector(path[min(len(path)-1,i+1)][:3])
+        direction = (after-before).normalized()
+        axis = direction.cross(Vector((0,1,0))).normalized()
+        normal = direction.cross(axis)
+        ring = []
+        for j in range(12):
+            angle = j*math.tau/12
+            v = Vector((x,d,z)) + radius*(axis*math.cos(angle)+normal*.62*math.sin(angle))
+            ring.append((side*v.x,v.y,v.z))
+        rows.append(ring)
+    part = loft('Hoodie • Draped front collar roll',rows,tan)
+    sub(part,2)
+
+
+for side in (-1,1):
+    collar_fold(side)
 
 
 
@@ -513,13 +541,13 @@ def eye_color(polygon, x, d, z, width, height):
     if math.hypot(dx+.19,dz-.25)<.092:
         return 3
     r = math.hypot(dx,dz)
-    return 2 if r<.30 else 1 if r<.72 else 0
+    return 2 if r<.26 else 1 if r<.64 else 0
 
 
 for s in (-1,1):
     x,d,z = shape(Vector((s*.308,1.245,7.284)))
     d += .003
-    width, height = .208, .187
+    width, height = .215, .182
     rows=[]
     for j in range(1,42):
         a=math.pi*j/42
@@ -653,7 +681,7 @@ shell(beard,.018)
 # X is across the head, depth increases forward, and Z is up.
 crown_direction = [(p,(p-crown_center).normalized()) for p in scalp_pts]
 lock_materials = []
-for i,tone in enumerate([(.15,.16,.18),(.29,.31,.34),(.55,.57,.60)]):
+for i,tone in enumerate([(.24,.25,.28),(.43,.45,.48),(.73,.75,.78)]):
     material = mat(f'Hair • Silver strand band {i+1}',tone)
     cel_material(material,tone)
     ramp = next(n.color_ramp for n in material.node_tree.nodes if n.type=='VALTORGB')
@@ -677,15 +705,20 @@ def lock_rings(point, length, width):
     start = crown_surface(point)-normal*.063
     front = clamp((point.y-.65)/.60)
     start += Vector((0,.057,-.130))*front
+    sections = [(0,0,.76),(.37,.23,1),(.65,.57,.89),(.80,1.02,.59),
+                (.81,1.40,.25),(.73,1.61,.019)]
+    centers = [start+length*(normal*lift+tangent*sweep) for lift,sweep,_ in sections]
     rings = []
-    for lift, sweep, radius in [(0,0,.75),(.35,.23,1),(.63,.58,.86),(.79,1.04,.51),
-                                (.81,1.43,.15),(.73,1.66,.018)]:
-        center = start+length*(normal*lift+tangent*sweep)
-        twist = .40*sweep
-        raised = normal*math.cos(twist)+across*math.sin(twist)
-        lateral = across*math.cos(twist)-normal*math.sin(twist)
-        rings.append([center+width*radius*(lateral*math.cos(j*math.tau/12) +
-                       raised*.50*math.sin(j*math.tau/12)) for j in range(12)])
+    for i,(_,sweep,radius) in enumerate(sections):
+        axis = (centers[min(i+1,len(centers)-1)]-centers[max(i-1,0)]).normalized()
+        lateral = across-axis*across.dot(axis)
+        lateral.normalize()
+        raised = axis.cross(lateral).normalized()
+        twist = .31*sweep
+        turn = Quaternion(axis,twist)
+        rings.append([centers[i]+width*radius*(turn@(
+            lateral*math.cos(j*math.tau/12)+raised*.67*math.sin(j*math.tau/12)))
+            for j in range(12)])
     return rings
 
 
@@ -697,7 +730,8 @@ locks = [
     (-152,35,.41,.23),(-112,57,.42,.24),(-61,75,.43,.24),
     (49,77,.42,.23),(108,62,.44,.23),(150,47,.43,.22),(179,22,.38,.22),
     (-131,15,.36,.20),(133,23,.39,.21),(164,12,.36,.20),
-    (-17,46,.44,.18),(34,44,.43,.18),(80,37,.41,.20),(115,51,.42,.19),
+    (-17,46,.44,.20),(34,44,.43,.19),(80,37,.41,.20),(115,51,.42,.19),
+    (-93,20,.31,.17),(96,22,.34,.17),(-37,39,.41,.19),(51,39,.41,.19),
 ]
 for i,(azimuth,elevation,length,width) in enumerate(locks):
     point = scalp_anchor(azimuth,elevation)
@@ -713,7 +747,7 @@ for i,(azimuth,elevation,length,width) in enumerate(locks):
                 column = 12
             uv.data[loop_idx].uv = (column/12,(idx//12)/5)
         if j < 60:
-            polygon.material_index = (0,1,2,2,1,1,0,0,0,0,0,0)[j%12]
+            polygon.material_index = (0,1,2,2,1,0,0,1,2,2,1,0)[j%12]
     sub(curl,2)
 
 
@@ -800,8 +834,8 @@ for s in (-1,1):
     # A filled, tapered shape follows the drawing's heavy inner brow and fine tail.
     brows = []
     for i,(x,z,half) in enumerate([
-        (.137,7.495,.014),(.194,7.520,.044),(.276,7.552,.045),(.359,7.576,.037),
-        (.424,7.583,.031),(.502,7.553,.024),(.584,7.515,.013),(.630,7.493,.003),
+        (.137,7.463,.018),(.194,7.497,.049),(.276,7.540,.049),(.359,7.577,.039),
+        (.424,7.591,.032),(.502,7.570,.027),(.584,7.529,.014),(.630,7.500,.003),
     ]):
         brows.extend(face_path([(x,z-half),(x,z+half)],s))
     if len(brows)==16:
@@ -1014,7 +1048,7 @@ report=[
 report.extend('| '+o.name+' | '+' | '.join(map(str,integrity(o)))+' |' for o in objects)
 report.extend(['','## Review and reproduction','',
     'The approved sketch guided the facial proportions, warm brown skin, swept silver hair, trimmed silver beard, oatmeal hoodie, dark cargos and sand-trimmed sneakers. The 3D likeness awaits Q’s approval. Martez’s technical approval is pending.','',
-    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept and uploaded turntable video guided the warm skin palette, layered silver hair, raised hoodie collar, wider fold shapes, and cargo silhouette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with strand-aligned UV shading and short silver stubble sampled on the groom surfaces. Portrait, front, and side are views of the editable scene.','',
+    'The anime art pass uses three hard color bands and Freestyle contour lines in Blender. The fitted crown and beard use sculpted volumes, layered swept silver hair, a silver beard and moustache clipped to a fitted jawline, and silver-gray irises. The approved concept and uploaded turntable video guided the warm skin palette, layered silver hair, raised hoodie collar, wider fold shapes, and cargo silhouette. The likeness revision uses softer facial shading, almond-shaped eyes, fitted tapered brows, a thin cheek and jaw trim, and three staggered rows of swept silver locks with strand-aligned UV shading and short silver stubble sampled on the groom surfaces. The video-guided rebuild also reshapes the nose and brow arches, uses curved lock cross-sections, adds wrapped front collar rolls, and deepens cargo folds. Portrait, front, and side are views of the editable scene.','',
     'Open Q-phase-01.blend in Blender 4.3.2. The front and side PNGs are orthographic Blender renders of the same model. From this directory run:','',
     '    blender -b -t 8 --python-exit-code 1 --python build_character.py','',
     'The bundled MakeHuman hm08 OBJ is CC0 and is the input to the build. See CC0.md and the [upstream source](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj).',
